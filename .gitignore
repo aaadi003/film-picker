@@ -1,0 +1,21 @@
+node_modules
+.next
+out
+build
+coverage
+
+# Secrets and local settings. Only .env.example (no real values) is committed.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+.DS_Store
+Thumbs.db
