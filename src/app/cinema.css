@@ -53,7 +53,7 @@ main > .shell:not(.home-shelves) { max-width: 86rem; }
   font-weight: 750; letter-spacing: .2em; line-height: 1.4; text-transform: uppercase;
 }
 .eyebrow::before { content:""; height: 2px; width: 34px; background: currentColor; }
-.feature-copy h1 {
+.feature-copy h2 {
   font: 400 clamp(4rem,6.55vw,7.1rem)/1.09 var(--font-poster),Impact,sans-serif;
   letter-spacing: -.012em; text-transform: uppercase; margin: 21px 0 18px; color: #fffdf7;
 }
@@ -160,7 +160,7 @@ main > .shell:not(.home-shelves) { max-width: 86rem; }
   .feature-copy { width:100%; }
   .eyebrow { font-size: .62rem; gap: 9px; text-shadow:0 1px 5px black; }
   .eyebrow::before { width: 21px; }
-  .feature-copy h1 { margin: 12px 0; font-size:clamp(2.5rem,12.2vw,4rem); }
+  .feature-copy h2 { margin: 12px 0; font-size:clamp(2.5rem,12.2vw,4rem); }
   .feature-meta, .feature-meta span { font-size:.78rem; gap:9px; }
   .feature-blurb { font-size:.88rem; max-width:32rem; margin:13px 0 18px; line-height:1.48; min-height:0; }
   .feature-actions { gap:8px; }

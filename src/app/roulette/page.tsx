@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { RouletteView } from "@/components/RouletteView";
 
-export const metadata: Metadata = { title: "Movie Roulette" };
+export const metadata = pageMeta("/roulette");
 
 export default function Page() {
   return <RouletteView />;

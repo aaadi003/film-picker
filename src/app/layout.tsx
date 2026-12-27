@@ -18,7 +18,9 @@ export const metadata: Metadata = {
   title: { default: "Film Picker: find a movie to watch tonight", template: "%s | Film Picker" },
   description: "Find movies by genre, mood, language, runtime and rating, or describe what you want in a sentence. Data from TMDB.",
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/apple-icon.png" },
-  openGraph: { siteName: "Film Picker", type: "website" },
+  applicationName: "Film Picker",
+  verification: { other: { "msvalidate.01": "7B4F97188BC612DFA1090626211CD20F" } },
+  robots: { index: true, follow: true, "max-image-preview": "large" },
 };
 export const viewport: Viewport = { themeColor: "#0b0c0f", viewportFit: "cover" };
 

@@ -3,5 +3,5 @@ import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
   const site = publicOrigin();
-  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/profile", "/login", "/reset-password"] }, sitemap: `${site}/sitemap.xml` };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/"] }, sitemap: `${site}/sitemap.xml` };
 }

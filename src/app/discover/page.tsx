@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import { pageMeta } from "@/lib/seo";
+import { connection } from "next/server";
 import { DiscoverView } from "@/components/DiscoverView";
-import { Spinner } from "@/components/States";
 
-export const metadata: Metadata = { title: "Discover" };
+export const metadata = pageMeta("/discover");
 
-export default function Page() {
-  return <Suspense fallback={<Spinner />}><DiscoverView /></Suspense>;
+export default async function Page() {
+  await connection();
+  return <DiscoverView />;
 }

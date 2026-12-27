@@ -1,3 +1,4 @@
+import { publicPages, pageMeta, socialMeta, jsonLd } from "../src/lib/seo";
 import { forYou } from "../src/lib/personalize";
 import { features, moodPicks } from "../src/lib/spotlight";
 import { publicOrigin } from "../src/lib/site";
@@ -274,4 +275,26 @@ test("streaming region and service stay together in movie discovery queries", ()
   assert.equal(query.with_watch_monetization_types, "flatrate|free|ads");
   assert.equal(discoverParams(crit(), null).watch_region, undefined);
   assert.equal(criteriaSchema.safeParse({ streaming: { id: 0, region: "XX" } }).success, false);
+});
+
+test("public pages have unique titles, descriptions and canonical sharing links", () => {
+  const pages = publicPages.map(path => pageMeta(path));
+  assert.equal(new Set(pages.map(meta => JSON.stringify(meta.title))).size, pages.length);
+  assert.equal(new Set(pages.map(meta => meta.description)).size, pages.length);
+  for (const path of publicPages) {
+    const meta = pageMeta(path);
+    assert.equal(meta.alternates?.canonical, publicOrigin() + path);
+    assert.equal(meta.openGraph?.url, meta.alternates?.canonical);
+    assert.ok(meta.openGraph?.images && meta.twitter?.images);
+    assert.doesNotMatch(path, /profile|watchlist|search|login|reset-password/);
+  }
+});
+
+test("movie metadata uses the movie link and escapes embedded markup in JSON-LD", () => {
+  const meta = socialMeta("/movie/550", "Movie", "Test");
+  assert.ok(meta.openGraph && "type" in meta.openGraph);
+  assert.equal(meta.openGraph.type, "video.movie");
+  const info = { name: "</script><em>film</em>" };
+  assert.ok(!jsonLd(info).includes("<"));
+  assert.deepEqual(JSON.parse(jsonLd(info)), info);
 });

@@ -29,9 +29,9 @@ function Providers_({ title, list }: { title: string; list: Provider[] }) {
   );
 }
 
-export function MovieView({ id }: { id: number }) {
+export function MovieView({ id, initial }: { id: number; initial: MovieDetails | null }) {
   const { library, ready, rate, toggleWatched, toggleRejected, saveSettings, toast } = useLibrary();
-  const [movie, setMovie] = useState<MovieDetails | null>(null);
+  const [movie, setMovie] = useState<MovieDetails | null>(initial);
   const [error, setError] = useState("");
   const [trailer, setTrailer] = useState(false);
   const [reveal, setReveal] = useState(false);
@@ -45,7 +45,10 @@ export function MovieView({ id }: { id: number }) {
       .then(setMovie).catch((e) => { if (e.name !== "AbortError") setError(e.message); });
     return () => controller.abort();
   }, [id, region, ready]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    if (initial && initial.region === region) { setMovie(initial); setError(""); return; }
+    return load();
+  }, [initial, region, load]);
 
   if (error) return <div className="shell py-16"><ErrorState message={error} onRetry={load} /></div>;
   if (!movie || movie.id !== id) return <Spinner label="Loading movie" />;
@@ -83,7 +86,7 @@ export function MovieView({ id }: { id: number }) {
           <div className="mx-auto w-44 md:w-full"><Poster path={movie.posterPath} title={movie.title} size="w500" className="" /></div>
           <div className="min-w-0">
             <h1 className="h-page md:pt-28">{movie.title}</h1>
-            {movie.tagline && !library.settings.noSpoilers && <p className="mt-1 italic text-accent-soft">{movie.tagline}</p>}
+            {ready && movie.tagline && !library.settings.noSpoilers && <p className="mt-1 italic text-accent-soft">{movie.tagline}</p>}
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
               <span>{movie.releaseDate ? new Date(`${movie.releaseDate}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "Release date unknown"}</span>
               <span className="flex items-center gap-1"><Star className="size-4 fill-amber-300 text-amber-300" />{movie.voteCount ? `${movie.rating.toFixed(1)} TMDB (${movie.voteCount.toLocaleString("en-US")} votes)` : "Not yet rated"}</span>
@@ -113,7 +116,9 @@ export function MovieView({ id }: { id: number }) {
             </div>
 
             <h2 className="h-section mt-8">Overview</h2>
-            {library.settings.noSpoilers && !reveal && movie.overview
+            {!ready && movie.overview
+              ? <details className="mt-2"><summary>Show synopsis</summary>{movie.overview}</details>
+              : library.settings.noSpoilers && !reveal && movie.overview
               ? <p className="mt-2 text-muted">Hidden by no-spoiler mode. <button type="button" className="cursor-pointer text-accent-soft underline" onClick={() => setReveal(true)}>Show synopsis</button></p>
               : <p className="mt-2 max-w-3xl leading-relaxed text-white/80">{movie.overview || "No overview is available."}</p>}
           </div>

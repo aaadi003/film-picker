@@ -75,9 +75,9 @@ function Finder() {
   );
 }
 
-export function HomeView() {
+export function HomeView({ initial }: { initial: Home | null }) {
   const { library, ready } = useLibrary();
-  const [data, setData] = useState<Home | null>(null);
+  const [data, setData] = useState<Home | null>(initial);
   const [error, setError] = useState("");
   const load = useCallback(() => {
     const controller = new AbortController();
@@ -87,13 +87,14 @@ export function HomeView() {
     });
     return () => controller.abort();
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => { if (!initial) return load(); }, [load, initial]);
 
   const picks = useMemo(() => data && ready
     ? forYou(Object.values(data).flat(), library, new Date().toISOString().slice(0, 10)) : [], [data, library, ready]);
 
   return (
     <>
+      <h1 className="sr-only">Film Picker: Find a movie to watch tonight</h1>
       <Spotlight />
       <div className="shell home-shelves" id="explore">
         <Finder />

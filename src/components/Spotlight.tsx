@@ -35,7 +35,7 @@ export function Spotlight() {
       <div className="shell feature-body">
         <div className="feature-copy" aria-live="polite" aria-atomic="true">
           <p className="eyebrow">In the spotlight</p>
-          <h1 key={movie.id} className="animate-fade"><Link href={details}>{movie.title}</Link></h1>
+          <h2 key={movie.id} className="animate-fade"><Link href={details}>{movie.title}</Link></h2>
           <div className="feature-meta">
             <span title="TMDB rating at selection"><Star size={16} fill="currentColor" />{movie.rating.toFixed(1)}</span>
             <span>{year(movie.releaseDate)}</span>

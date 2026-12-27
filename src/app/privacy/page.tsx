@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Article } from "@/components/Article";
 import { LEGAL_UPDATED, contactEmail, operator } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata = pageMeta("/privacy");
 
 export default function Page() {
   return (

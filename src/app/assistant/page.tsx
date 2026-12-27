@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
+import { pageMeta } from "@/lib/seo";
+import { connection } from "next/server";
 import { AssistantView } from "@/components/AssistantView";
-import { Spinner } from "@/components/States";
 
-export const metadata: Metadata = { title: "AI Assistant" };
+export const metadata = pageMeta("/assistant");
 
-export default function Page() {
-  return <Suspense fallback={<Spinner />}><AssistantView /></Suspense>;
+export default async function Page() {
+  await connection();
+  return <AssistantView />;
 }

@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { TogetherView } from "@/components/TogetherView";
 
-export const metadata: Metadata = { title: "Couple & Group Mode" };
+export const metadata = pageMeta("/together");
 
 export default function Page() {
   return <TogetherView />;

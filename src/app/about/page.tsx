@@ -1,8 +1,8 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Article } from "@/components/Article";
 
-export const metadata: Metadata = { title: "About" };
+export const metadata = pageMeta("/about");
 
 export default function Page() {
   return (
