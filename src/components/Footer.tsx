@@ -3,7 +3,7 @@ import { Logo } from "./Logo";
 
 export function Footer() {
   const columns: [string, [string, string][]][] = [
-    ["Explore", [["/", "Home"], ["/discover", "Discover"], ["/assistant", "AI Assistant"], ["/roulette", "Movie Roulette"], ["/watchlist", "My Watchlist"]]],
+    ["Explore", [["/", "Home"], ["/discover", "Discover"], ["/film-suggestions", "Film suggestions"], ["/assistant", "AI Assistant"], ["/roulette", "Movie Roulette"], ["/watchlist", "My Watchlist"]]],
     ["Together", [["/together", "Watch together"], ["/compare", "Compare Movies"], ["/discover?preset=hidden", "Hidden Gems"]]],
     ["Company", [["/about", "About"], ["/privacy", "Privacy Policy"], ["/terms", "Terms and Conditions"], ["/contact", "Contact"]]],
   ];

@@ -116,6 +116,9 @@ export function HomeView({ initial }: { initial: Home | null }) {
             ))}
           </div>
         </section>
+        <div className="mt-5 text-sm text-muted">
+          Prefer a shortlist? <Link className="text-accent-soft underline underline-offset-4" href="/film-suggestions">Five film suggestions for tonight</Link>
+        </div>
         <Shelf title="Picked for you" movies={picks} />
         {ready && <Shelf title="From your watchlist" movies={library.watchlist.slice(0, 12)} more="/watchlist" />}
         {data && <Shelf title="Hidden gems" movies={data.hidden} more="/discover?preset=hidden" />}

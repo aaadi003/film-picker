@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { publicOrigin } from "./site";
 
 const pages = {
-  "/": ["Film Picker – Find a Movie to Watch Tonight", "Get movie recommendations by mood, genre, language and runtime. Explore hidden gems, compare films and find where to stream your next pick."],
+  "/": ["Film Picker – Movie Suggestions by Mood and Genre", "Get movie recommendations by mood, genre, language and runtime. Explore hidden gems, compare films and find where to stream your next pick."],
+  "/film-suggestions": ["Five Film Suggestions for Tonight", "Pick a movie for a date night, a weekend epic or an evening with friends. Five spoiler-free recommendations sorted by runtime, with links to streaming options."],
   "/discover": ["Movie Finder by Mood, Genre and Streaming Service", "Filter films by genre, mood, language, release year, rating and runtime. Pick a streaming service in your region to narrow the list."],
   "/assistant": ["AI Movie Recommendations", "Describe your ideal movie in a sentence. Get a shortlist with reasons for each match and refine it by mood, length or streaming service."],
   "/roulette": ["Random Movie Picker – Movie Roulette", "Choose a genre, language or minimum rating and spin for a random movie. Skip titles you've seen and save the winner to your watchlist."],
