@@ -1,6 +1,7 @@
+import { publicOrigin } from "@/lib/site";
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/profile", "/login", "/reset-password"] }, ...(site ? { sitemap: `${site}/sitemap.xml` } : {}) };
+  const site = publicOrigin();
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/profile", "/login", "/reset-password"] }, sitemap: `${site}/sitemap.xml` };
 }

@@ -1,3 +1,4 @@
+import { publicOrigin } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
@@ -8,12 +9,9 @@ import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
-function siteUrl() {
-  try { return new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"); } catch { return new URL("http://localhost:3000"); }
-}
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl(),
+  metadataBase: new URL(publicOrigin()),
   title: { default: "Film Picker: find a movie to watch tonight", template: "%s | Film Picker" },
   description: "Find movies by genre, mood, language, runtime and rating, or describe what you want in a sentence. Data from TMDB.",
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/apple-icon.png" },

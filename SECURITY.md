@@ -24,7 +24,7 @@ Your API keys and the behaviour of every endpoint were left as they were.
 1. **Security headers** (`next.config.ts`): Content Security Policy, HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` for `/api`. The policy allows only this site, TMDB images, your Supabase project and the YouTube privacy player. `unsafe-eval` is added only for `npm run dev`.
 2. **Rate limiting** (`src/lib/http.ts`): every API route now has a per-address limit, including the read-only ones that spend your TMDB quota. The AI route also has a cap across all visitors (300 per hour per server instance) to protect the Gemini quota. The old limiter cleared everything when full; it now drops only the oldest entries.
 3. **Same-origin check**: a request whose `Origin` is another website is refused with 403.
-4. **Request limits**: JSON bodies must be `application/json` and at most 40 KB, checked before and while reading.
+4. **Request limits**: JSON bodies must be `application/json` and at most 260,000 bytes to accommodate two lists of up to 10,000 movie IDs, checked before and while reading.
 5. **Login form** (`AuthView.tsx`): email trimmed and lowercased, password length 10 to 72 for new passwords, a 30 second pause after 5 failed logins, input length limits.
 6. **Profile text** (`supabase.ts`): control characters removed and length limited before saving.
 7. **TMDB data**: provider links must be `https://www.themoviedb.org/...`; image paths must be plain file names.

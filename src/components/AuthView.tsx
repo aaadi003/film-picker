@@ -30,6 +30,30 @@ export function AuthView({ initial = "login" }: { initial?: Mode }) {
 
   useEffect(() => { if (ready && user && (mode === "login" || mode === "signup")) router.replace("/profile"); }, [ready, user, mode, router]);
 
+  const [google, setGoogle] = useState(false);
+  useEffect(() => {
+    if (!supabase) return;
+    const controller = new AbortController();
+    fetch(new URL("/auth/v1/settings", process.env.NEXT_PUBLIC_SUPABASE_URL!), {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! }, signal: controller.signal,
+    }).then(r => r.json()).then(data => setGoogle(data.external?.google === true)).catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  async function signInGoogle() {
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase!.auth.signInWithOAuth({
+        provider: "google", options: { redirectTo: window.location.origin + "/profile" },
+      });
+      if (error) throw error;
+    } catch {
+      setError("Google sign-in is unavailable. Try signing in with email.");
+      setBusy(false);
+    }
+  }
+
   if (!supabase) {
     return <div className="shell py-16"><EmptyState title="Accounts aren't set up">Add your Supabase URL and anon key to enable sign-in. Everything else works as a guest. <br /><Link href="/" className="btn btn-primary mt-4">Continue as guest</Link></EmptyState></div>;
   }
@@ -79,6 +103,9 @@ export function AuthView({ initial = "login" }: { initial?: Mode }) {
       <form onSubmit={submit} className="panel space-y-5 p-7">
         <LogoMark size={48} />
         <h1 className="font-display text-2xl font-extrabold">{TITLES[mode][0]}</h1>
+        {google && (mode === "login" || mode === "signup") && (
+          <button type="button" disabled={busy} onClick={signInGoogle} className="btn btn-ghost w-full">Continue with Google</button>
+        )}
         {expired && <p className="text-sm text-amber-200">Open this page from the link in your reset email. Links expire, so you may need a new one. <Link className="underline" href="/login">Back to log in</Link></p>}
         {mode !== "reset" && <div><label className="label" htmlFor="email">Email</label><input id="email" type="email" required maxLength={254} autoComplete="email" className="field" value={email} onChange={(e) => setEmail(e.target.value)} /></div>}
         {mode !== "forgot" && <div><label className="label" htmlFor="password">{mode === "reset" ? "New password" : "Password"}</label><input id="password" type="password" required minLength={mode === "login" ? 1 : MIN_PASSWORD} maxLength={MAX_PASSWORD} autoComplete={mode === "login" ? "current-password" : "new-password"} className="field" value={password} onChange={(e) => setPassword(e.target.value)} />{mode !== "login" && <p className="mt-1 text-xs text-muted">At least 10 characters.</p>}</div>}

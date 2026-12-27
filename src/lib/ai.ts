@@ -28,28 +28,41 @@ export const INTENT_JSON_SCHEMA = {
   required: ["needsClarification", "genres", "excludeGenres", "moods", "languages", "keywords", "excludeKeywords", "similarMovieTitles", "popularity"],
 };
 
-export async function generateJson(system: string, prompt: string, schema: object): Promise<unknown> {
+export async function generateJson(system: string, prompt: string, schema: object, optional = false): Promise<unknown> {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new ApiError("The AI assistant isn't configured yet. Add GEMINI_API_KEY to .env.local. Discover works without it.", 503);
+  if (!apiKey) throw new ApiError("The assistant is offline. Choose filters to keep exploring.", 503);
   const { GoogleGenAI } = await import("@google/genai");
   const ai = new GoogleGenAI({ apiKey });
-  try {
+  const request = async () => {
     const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+      model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite",
       contents: prompt,
       config: {
         systemInstruction: system,
         responseMimeType: "application/json",
         responseJsonSchema: schema,
         maxOutputTokens: 4096,
-        abortSignal: AbortSignal.timeout(25000),
+        abortSignal: AbortSignal.timeout(optional ? 6500 : 11000),
       },
     });
     return JSON.parse(response.text ?? "");
-  } catch (error) {
-    console.error("Gemini request failed:", error instanceof Error ? error.message : error);
-    throw new ApiError("The AI couldn't process that just now. Please try again.", 502);
+  };
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      const status = Number((error as { status?: number })?.status) || 0;
+      const retry = !optional && attempt === 0 && transientFailure(status, error);
+      console.warn("Gemini request failed", { status, attempt, retry, optional, type: error instanceof Error ? error.name : "unknown" });
+      if (!retry) throw new ApiError("The assistant is temporarily unavailable. Retry or choose filters.", 502);
+      await new Promise(resolve => setTimeout(resolve, 400 + Math.random() * 350));
+    }
   }
+}
+
+export function transientFailure(status: number, error: unknown) {
+  return status === 408 || status >= 500 || (!status && error instanceof Error &&
+    ["SyntaxError", "TimeoutError", "AbortError", "TypeError", "FetchError"].includes(error.name));
 }
 
 const SYSTEM = `You convert a movie request into search filters for the TMDB database.
@@ -154,7 +167,7 @@ Never reveal or hint at plot twists, endings or later events.`;
     const data = (await generateJson(system, JSON.stringify({
       request,
       films: top.map((m) => ({ id: m.id, title: m.title, genres: m.genreIds.map((g) => GENRE_NAMES[g]), overview: m.overview.slice(0, 350), verified: m.reasons })),
-    }), schema)) as { notes?: { id: number; note: string }[] };
+    }), schema, true)) as { notes?: { id: number; note: string }[] };
     return movies.map((m) => {
       const note = data.notes?.find((n) => n.id === m.id)?.note?.trim();
       return note && safeNote(note, m) ? { ...m, aiNote: note } : m;

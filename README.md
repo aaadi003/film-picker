@@ -29,7 +29,7 @@ Without Gemini or Supabase the rest of the app still works.
 ## Supabase setup
 
 1. Create a project.
-2. Open the SQL editor and run `supabase/migrations/0001_init.sql` (or `supabase db push` with the CLI).
+2. Open the SQL editor and run missing SQL files in `supabase/migrations` in numerical order through 0003 (or `supabase db push` with the CLI).
 3. Authentication, URL Configuration: set the Site URL and add `http://localhost:3000/**` and `https://YOUR-DOMAIN/**` to Redirect URLs. Password reset depends on this.
 
 The app never uses the `service_role` key. Do not add it.
@@ -66,7 +66,7 @@ Run `npm run prelaunch`. It exits with an error until all of these are done:
 2. **Favicon.** Included in `public/` (ico, svg, 192px, Apple touch icon). Replace the files to change the design, keeping the same names.
 3. **Privacy policy and terms.** Pages exist at `/privacy` and `/terms` and are linked in the footer. Set `NEXT_PUBLIC_OPERATOR_NAME` and `NEXT_PUBLIC_CONTACT_EMAIL`, and have a lawyer review the text for your country.
 4. **No "Made with AI" tag.** The check fails if one appears in the code. The Next.js corner badge is development-only and is turned off.
-5. **TMDB logo.** TMDB's terms require its logo. Download it from themoviedb.org/about/logos-attribution and save it as `public/tmdb-logo.svg`.
+5. **TMDB logo.** The official short logo is included in `public/tmdb-logo.svg`.
 
 After deploying, `npm run prelaunch:live` checks the real site: pages, icons and robots.txt respond.
 
@@ -78,7 +78,7 @@ No gradients, purple, pill-shaped buttons, emoji or symbol icons, em dashes, loo
 
 - Rate limiting is in memory, so each serverless instance counts separately. Set a quota and budget on the Gemini key, and use a shared store (for example Upstash) at scale.
 - There is no self-service account deletion; delete users from the Supabase dashboard.
-- TMDB requires attribution including its logo. The text is in the footer; add the official logo from themoviedb.org/about/logos-attribution. Commercial use needs a TMDB commercial licence.
+- TMDB requires attribution including its logo. The text is in the footer; the logo comes from themoviedb.org/about/logos-attribution. Commercial use needs a TMDB commercial licence.
 - Have the Privacy Policy and Terms reviewed; they are plain-language starting points.
 
 ## Troubleshooting
@@ -90,3 +90,8 @@ No gradients, purple, pill-shaped buttons, emoji or symbol icons, em dashes, loo
 ## Security
 
 See `SECURITY.md` for the audit, the hardening that was added and the steps only you can do (run `0002_security_hardening.sql`, turn email confirmation on, rotate any key that was ever shown on screen, run `npm audit`).
+
+## Account rollout
+
+Apply 0003 after 0002 to save profiles and preferences together. Older installations use two saves until the function exists.
+For Google sign-in, configure the Google provider in Supabase with its OAuth client and callback URL. Allow the deployed /profile and /reset-password redirects in Auth settings. The Google button appears when the project reports Google enabled.

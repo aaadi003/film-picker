@@ -1,7 +1,9 @@
+import { publicOrigin } from "../src/lib/site";
+import { quickPick, quickPrompts } from "../src/lib/quickPicks";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { test } from "node:test";
-import { safeNote, summarise, toCriteria } from "../src/lib/ai";
+import { transientFailure, safeNote, summarise, toCriteria } from "../src/lib/ai";
 import { img, periodToYears } from "../src/lib/constants";
 import { discoverParams, passes } from "../src/lib/discovery";
 import { assertSameOrigin, body, clientIp, globalLimit, guard, rateLimit } from "../src/lib/http";
@@ -172,7 +174,7 @@ test("cross-site requests are refused, same-site and header-less ones pass", () 
 test("request bodies must be JSON and small", async () => {
   assert.deepEqual(await body(post('{"a":"ok"}'), schema), { a: "ok" });
   await assert.rejects(body(post('{"a":"ok"}', { "content-type": "text/plain" }), schema), /content type/);
-  await assert.rejects(body(post("x".repeat(50000)), schema), /too large/);
+  await assert.rejects(body(post("x".repeat(260001)), schema), /too large/);
   await assert.rejects(body(post("{bad"), schema), /Invalid JSON/);
   await assert.rejects(body(post('{"a":"way too long for this"}'), schema));
 });
@@ -199,4 +201,33 @@ test("only https themoviedb.org links and plain image paths get through", () => 
   assert.equal(img("/abc123.jpg"), "https://image.tmdb.org/t/p/w342/abc123.jpg");
   assert.equal(img("/../../x.jpg"), null);
   assert.equal(img("/a.jpg?x=<script>"), null);
+});
+
+test("metadata uses a public origin without paths", () => {
+  assert.equal(publicOrigin("http://localhost:3000"), "https://film-picker-gamma.vercel.app");
+  assert.equal(publicOrigin("https://example.org/foo?q=1"), "https://example.org");
+});
+
+test("quick picks work without Gemini and never capture refinements", () => {
+  for (const prompt of quickPrompts) criteriaSchema.parse(quickPick(prompt));
+  assert.equal(quickPick("Comedies under 90 minutes")?.runtimeMax, 89);
+  assert.equal(quickPick("Twisty thrillers in French"), null);
+  assert.equal(quickPick("constructor"), null);
+});
+
+test("retry transient errors without retrying invalid credentials or quota failures", () => {
+  assert.ok(transientFailure(503, new Error()));
+  assert.ok(transientFailure(0, new SyntaxError()));
+  assert.equal(transientFailure(403, new Error()), false);
+  assert.equal(transientFailure(429, new Error()), false);
+});
+
+test("full library history keeps older exclusions and respects database caps", () => {
+  const library = emptyLibrary();
+  library.watched = Array.from({ length: 10000 }, (_, i) => i + 1);
+  library.rejected = [...library.watched];
+  const h = historySchema.parse(historyFrom(library));
+  assert.equal(h.watched[0], 1);
+  assert.equal(h.rejected.length, 10000);
+  assert.equal(historySchema.safeParse({ watched: [...h.watched, 10001] }).success, false);
 });

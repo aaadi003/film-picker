@@ -20,15 +20,28 @@ const row = (userId: string, m: SavedMovie) => ({
   release_date: m.releaseDate, vote_average: m.rating, genre_ids: m.genreIds, created_at: m.addedAt,
 });
 
+// Stable ordering prevents rows with identical timestamps from switching pages.
+async function libraryRows(db: SupabaseClient, userId: string, table: string, columns = "*") {
+  const data = [];
+  const size = 500;
+  for (;;) {
+    const page = await check(db.from(table).select(columns).eq("user_id", userId)
+      .order("created_at", { ascending: table !== "watchlists" }).order("tmdb_movie_id")
+      .range(data.length, data.length + size - 1));
+    data.push(...page.data);
+    if (page.data.length < size) return { data };
+  }
+}
+
 export async function loadAccount(userId: string): Promise<Library> {
   const db = supabase!;
   const [profile, prefs, list, ratings, watched, rejected, history] = await Promise.all([
     check(db.from("profiles").select("*").eq("id", userId).maybeSingle()),
     check(db.from("user_preferences").select("*").eq("user_id", userId).maybeSingle()),
-    check(db.from("watchlists").select("*").eq("user_id", userId).order("created_at", { ascending: false })),
-    check(db.from("movie_ratings").select("*").eq("user_id", userId)),
-    check(db.from("watched_movies").select("tmdb_movie_id").eq("user_id", userId)),
-    check(db.from("rejected_movies").select("tmdb_movie_id").eq("user_id", userId)),
+    libraryRows(db, userId, "watchlists"),
+    libraryRows(db, userId, "movie_ratings"),
+    libraryRows(db, userId, "watched_movies", "tmdb_movie_id"),
+    libraryRows(db, userId, "rejected_movies", "tmdb_movie_id"),
     check(db.from("recommendation_history").select("tmdb_movie_id").eq("user_id", userId)
       .order("recommended_at", { ascending: false }).limit(RECENT_LIMIT)),
   ]);
@@ -76,11 +89,17 @@ export const remote = {
   saveSettings: async (userId: string, s: Settings) => {
     // Strip control characters (a NUL byte is rejected by Postgres) and enforce the same limits as the database.
     const clean = (text: string, max: number) => text.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, "").trim().slice(0, max);
-    await check(supabase!.from("profiles").upsert({ id: userId, display_name: clean(s.displayName, 50), bio: clean(s.bio, 300) }));
-    await check(supabase!.from("user_preferences").upsert({
+    const profile = { id: userId, display_name: clean(s.displayName, 50), bio: clean(s.bio, 300) };
+    const preferences = {
       user_id: userId, favorite_genres: s.favoriteGenres, preferred_languages: s.preferredLanguages,
       favorite_moods: s.favoriteMoods, minimum_rating: s.minimumRating, region: s.region, no_spoilers: s.noSpoilers,
       avoid_watched: s.avoidWatched, avoid_rejected: s.avoidRejected, avoid_recent: s.avoidRecent,
-    }, { onConflict: "user_id" }));
+    };
+    const { error } = await supabase!.rpc("save_film_settings", { profile, preferences });
+    if (!error) return;
+    if (error.code !== "PGRST202") throw new Error(error.message);
+    // Support projects still on migration 0002.
+    await check(supabase!.from("profiles").upsert(profile));
+    await check(supabase!.from("user_preferences").upsert(preferences, { onConflict: "user_id" }));
   },
 };

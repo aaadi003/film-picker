@@ -2,13 +2,14 @@ import { z } from "zod";
 import { MOOD_KEYS } from "./constants";
 
 const ids = z.array(z.number().int().positive()).max(500).default([]);
+const libraryIds = z.array(z.number().int().positive().max(2147483647)).max(10000).default([]);
 const genreList = z.array(z.number().int().positive()).max(18).default([]);
 const langCode = z.string().regex(/^[a-z]{2}$/);
 const yearValue = z.number().int().min(1880).max(2100).nullable().default(null);
 
 /** What the user has already seen or turned down, sent by the browser. */
 export const historySchema = z.object({
-  watched: ids, rejected: ids, recent: ids, likedGenres: z.array(z.number().int()).max(100).default([]),
+  watched: libraryIds, rejected: libraryIds, recent: ids, likedGenres: z.array(z.number().int()).max(100).default([]),
   avoidWatched: z.boolean().default(true),
   avoidRejected: z.boolean().default(true),
   avoidRecent: z.boolean().default(true),
@@ -43,7 +44,7 @@ export const rouletteSchema = z.object({
   genres: genreList,
   language: langCode.nullable().default(null),
   minRating: z.number().min(0).max(10).default(0),
-  exclude: ids,
+  exclude: z.array(z.number().int().positive()).max(21000).default([]),
 });
 
 export const participantSchema = z.object({

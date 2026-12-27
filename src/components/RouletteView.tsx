@@ -53,7 +53,7 @@ export function RouletteView() {
         ...(library.settings.avoidRejected ? library.rejected : []),
       ];
       const data = await api<{ movie: Movie | null; reel: Movie[] }>("/api/roulette", {
-        body: { genres, language: language || null, minRating, exclude: blocked.slice(-500) },
+        body: { genres, language: language || null, minRating, exclude: [...new Set(blocked)].slice(-21000) },
       });
       if (!data.movie) { setEmpty(true); setSpinning(false); setFrame(null); return; }
       const winner = data.movie;

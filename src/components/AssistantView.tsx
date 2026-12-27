@@ -114,6 +114,7 @@ export function AssistantView() {
         {session.messages.map((m) => (
           <div key={m.id} className={`animate-fade ${m.from === "user" ? "flex justify-end" : ""}`}>
             <p className={`inline-block max-w-[90%] rounded-lg px-5 py-3 text-sm leading-relaxed ${m.from === "user" ? "rounded-br-sm bg-accent text-ink" : m.error ? "rounded-bl-sm border border-amber-300/40 bg-amber-300/10" : "overlay rounded-bl-sm"}`}>{m.text}</p>
+            {m.retry && <a href="/discover" className="btn btn-ghost ml-2">Choose filters</a>}
             {m.retry && <button type="button" className="btn btn-ghost ml-2 !min-h-9 text-xs" disabled={busy} onClick={() => send(m.retry!)}>Retry</button>}
             {!!m.movies?.length && <div className="mt-3 space-y-3">{m.movies.map((movie) => <RecommendationCard key={movie.id} movie={movie} />)}</div>}
           </div>

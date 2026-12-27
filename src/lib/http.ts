@@ -8,7 +8,8 @@ export function fail(error: unknown) {
   return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
 }
 
-const MAX_BODY_BYTES = 40000;
+// Two 10k movie ID lists, plus filters and chat context.
+const MAX_BODY_BYTES = 260000;
 
 /**
  * Browsers attach an Origin header to cross-site requests. Refuse any request whose Origin is not

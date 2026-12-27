@@ -9,12 +9,8 @@ import type { Movie } from "@/lib/types";
 import { MovieCard } from "./MovieCard";
 import { CardSkeletons, ErrorState } from "./States";
 
-export const EXAMPLE_PROMPTS = [
-  "Find me a mind-blowing psychological thriller.",
-  "I want a feel-good movie for tonight.",
-  "Suggest an underrated science-fiction masterpiece.",
-  "Find a romantic movie with a beautiful ending.",
-];
+import { quickPrompts } from "@/lib/quickPicks";
+export const EXAMPLE_PROMPTS = quickPrompts;
 
 type Home = Record<"trending" | "popular" | "topRated" | "upcoming" | "hidden", Movie[]>;
 
@@ -59,23 +55,31 @@ export function HomeView() {
     <>
       <section className="relative isolate overflow-hidden border-b border-line">
         {backdrop && <img src={img(backdrop.backdropPath, "w1280")!} alt="" className="absolute inset-0 -z-20 size-full object-cover" />}
-        <div className="absolute inset-0 -z-10 bg-ink/80" />
-        <div className="shell grid items-center gap-10 py-16 lg:grid-cols-[1.3fr_1fr] lg:py-24">
+        <div className="absolute inset-0 -z-10 bg-ink/85" />
+        <div className="shell grid items-center gap-10 py-10 lg:grid-cols-[1.4fr_1fr] lg:py-20">
           <div>
             <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-6xl">Find a movie to watch tonight.</h1>
-            <p className="mt-6 max-w-xl text-lg text-white/75">
-              Filter by genre, mood, language, runtime and rating, or describe what you want in a sentence. Every result comes from TMDB, with trailers and where to stream it in your region.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/discover" className="btn btn-primary !px-6">Find a movie</Link>
-              <a href="#explore" className="btn btn-ghost !px-6">Browse trending</a>
+            <p className="mt-5 max-w-xl text-white/80">Tell us the mood, language and time you have. Get a shortlist with reasons for each pick.</p>
+            <form className="mt-6 flex flex-col gap-3 sm:flex-row" onSubmit={(e) => { e.preventDefault(); ask(prompt); }}>
+              <input className="field flex-1" value={prompt} maxLength={600} onChange={(e) => setPrompt(e.target.value)} aria-label="Describe the movie you want" placeholder="A slow-burn mystery set somewhere cold" />
+              <button className="btn btn-primary" disabled={sending || prompt.trim().length < 2}>
+                {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}Find films
+              </button>
+            </form>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {EXAMPLE_PROMPTS.map((p) => <button type="button" key={p} className="chip bg-ink/70 text-left" onClick={() => ask(p)}>{p}</button>)}
+            </div>
+            <div className="mt-7 flex flex-wrap items-center gap-5 text-sm font-semibold text-accent-soft">
+              <Link href="/discover">Choose filters</Link>
+              <Link href="/roulette">Surprise me</Link>
+              <Link href="/together">Pick with friends</Link>
             </div>
           </div>
           {posters.length > 0 && (
-            <ul className="hidden grid-cols-3 gap-3 lg:grid" aria-label="Trending posters">
+            <ul className="hidden grid-cols-3 gap-2 lg:grid [&>li:first-child]:rotate-[-7deg] [&>li:last-child]:rotate-[7deg] [&>li:nth-child(2)]:-translate-y-6" aria-label="Trending posters">
               {posters.map((m) => (
                 <li key={m.id}>
-                  <Link href={`/movie/${m.id}`} aria-label={m.title}><img src={img(m.posterPath, "w342")!} alt={`${m.title} poster`} className="aspect-[2/3] w-full rounded-lg border border-line object-cover" /></Link>
+                  <Link href={`/movie/${m.id}`} aria-label={m.title}><img src={img(m.posterPath, "w342")!} alt={`${m.title} poster`} className="aspect-[2/3] w-full rounded-xl border border-white/20 object-cover shadow-2xl motion-safe:transition-transform motion-safe:hover:-translate-y-2" /></Link>
                 </li>
               ))}
             </ul>
@@ -83,23 +87,6 @@ export function HomeView() {
         </div>
       </section>
 
-      <section className="shell mt-12" aria-labelledby="ai-heading">
-        <div className="panel p-6 sm:p-10">
-          <div className="max-w-2xl">
-            <h2 id="ai-heading" className="h-page">Describe what you want</h2>
-            <p className="mt-3 text-muted">Write a sentence like the examples below. The AI turns it into search filters, and every film shown comes from TMDB.</p>
-            <form className="mt-6 flex flex-col gap-3 sm:flex-row" onSubmit={(e) => { e.preventDefault(); ask(prompt); }}>
-              <input className="field flex-1" value={prompt} maxLength={600} onChange={(e) => setPrompt(e.target.value)} aria-label="Describe the movie you want" placeholder="A slow-burn mystery set somewhere cold" />
-              <button className="btn btn-primary" disabled={sending || prompt.trim().length < 2}>
-                {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}Ask AI
-              </button>
-            </form>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {EXAMPLE_PROMPTS.map((p) => <button type="button" key={p} className="chip text-left" onClick={() => ask(p)}>{p}</button>)}
-            </div>
-          </div>
-        </div>
-      </section>
 
       <div id="explore" className="shell scroll-mt-20">
         {error ? <div className="mt-12"><ErrorState message={error} onRetry={load} /></div> : rows.map(([title, movies, more]) => (

@@ -50,8 +50,8 @@ export function mergeWatchlists(account: SavedMovie[], guest: SavedMovie[]): Sav
 export function historyFrom(lib: Library): History {
   const liked = Object.values(lib.ratings).filter((r) => r.rating >= 7).flatMap((r) => r.genreIds);
   return {
-    watched: lib.watched.slice(-500),
-    rejected: lib.rejected.slice(-500),
+    watched: lib.watched.slice(-10000),
+    rejected: lib.rejected.slice(-10000),
     recent: lib.recent.slice(-RECENT_LIMIT),
     likedGenres: [...liked, ...lib.settings.favoriteGenres].slice(-100),
     avoidWatched: lib.settings.avoidWatched,
