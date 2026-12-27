@@ -16,7 +16,7 @@ interface Context {
   guestPending: SavedMovie[];
   toast: (message: string) => void;
   inWatchlist: (id: number) => boolean;
-  toggleWatchlist: (movie: Movie | SavedMovie) => void;
+  toggleWatchlist: (movie: Omit<SavedMovie, "addedAt">) => void;
   rate: (movie: Movie, rating: number | null) => void;
   toggleWatched: (id: number) => void;
   toggleRejected: (id: number) => void;

@@ -16,6 +16,11 @@ export const historySchema = z.object({
 }).default({});
 export type History = z.infer<typeof historySchema>;
 
+const streamingSchema = z.object({
+  id: z.number().int().positive().max(100000),
+  region: z.string().regex(/^[A-Z]{2}$/),
+}).optional();
+
 export const criteriaSchema = z.object({
   genres: genreList,
   excludeGenres: genreList,
@@ -26,6 +31,7 @@ export const criteriaSchema = z.object({
   minRating: z.number().min(0).max(10).default(0),
   runtimeMin: z.number().int().min(1).max(600).nullable().default(null),
   runtimeMax: z.number().int().min(1).max(600).nullable().default(null),
+  streaming: streamingSchema,
   includeAdult: z.boolean().default(false),
   popularity: z.enum(["any", "popular", "hidden", "new", "toprated"]).default("any"),
   keywords: z.array(z.string().trim().min(1).max(60)).max(8).default([]),
@@ -82,6 +88,7 @@ export const aiOutputSchema = z.object({
 export type AiOutput = z.infer<typeof aiOutputSchema>;
 
 export const chatSchema = z.object({
+  streaming: streamingSchema,
   message: z.string().trim().min(2).max(600),
   /** Only recent user turns are kept, which bounds token use. */
   context: z.array(z.string().max(600)).max(6).default([]),

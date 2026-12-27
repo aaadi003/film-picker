@@ -89,7 +89,7 @@ export async function parseIntent(message: string, context: string[], previous: 
 }
 
 function describeForModel(c: Criteria) {
-  const { genres, excludeGenres, similarTo, ...rest } = c;
+  const { genres, excludeGenres, similarTo, streaming: _streaming, ...rest } = c;
   return { ...rest, genres: genres.map((g) => GENRE_NAMES[g]), excludeGenres: excludeGenres.map((g) => GENRE_NAMES[g]), similarMovieTitles: similarTo };
 }
 

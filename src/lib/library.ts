@@ -1,5 +1,5 @@
 // Pure helpers for the user's library, shared by guest (localStorage) and account (Supabase) modes.
-import type { Movie, SavedMovie } from "./types";
+import type { SavedMovie } from "./types";
 import type { History } from "./validation";
 
 export interface Settings {
@@ -36,7 +36,7 @@ export const emptyLibrary = (): Library => ({
 
 export const RECENT_LIMIT = 60;
 
-export const toSaved = (m: Movie | SavedMovie): SavedMovie => ({
+export const toSaved = (m: Omit<SavedMovie, "addedAt">): SavedMovie => ({
   id: m.id, title: m.title, posterPath: m.posterPath, releaseDate: m.releaseDate, rating: m.rating,
   genreIds: m.genreIds, addedAt: new Date().toISOString(),
 });

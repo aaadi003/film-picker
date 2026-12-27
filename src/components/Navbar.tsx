@@ -2,20 +2,22 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Compass, Dices, Heart, Home, MessageSquare, Search, User, X } from "lucide-react";
+import { Bookmark, Compass, Dices, Home, MessageCircle, Search, User, X } from "lucide-react";
 import { img, year } from "@/lib/constants";
 import { api } from "@/lib/client";
 import type { Movie } from "@/lib/types";
-import { Logo, LogoMark } from "./Logo";
+import { Logo } from "./Logo";
 import { useLibrary } from "./Providers";
 
 export const NAV = [
   { href: "/", label: "Home", short: "Home", icon: Home },
   { href: "/discover", label: "Discover", short: "Discover", icon: Compass },
-  { href: "/assistant", label: "AI Assistant", short: "AI", icon: MessageSquare },
-  { href: "/roulette", label: "Movie Roulette", short: "Roulette", icon: Dices },
-  { href: "/watchlist", label: "My Watchlist", short: "Watchlist", icon: Heart },
+  { href: "/assistant", label: "AI Assistant", short: "AI", icon: MessageCircle },
+  { href: "/roulette", label: "Roulette", short: "Roulette", icon: Dices },
+  { href: "/watchlist", label: "Watchlist", short: "Watchlist", icon: Bookmark },
 ];
+
+const mobileNav = [...NAV.filter(n => n.href !== "/roulette"), { href: "/profile", short: "Profile", icon: User }];
 
 function SearchDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
@@ -24,7 +26,12 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const [active, setActive] = useState(-1);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { input.current?.focus(); }, []);
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current!;
+    el.showModal();
+    input.current?.focus();
+  }, []);
   useEffect(() => {
     const q = query.trim();
     setActive(-1);
@@ -45,8 +52,8 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
   const go = (href: string) => { onClose(); router.push(href); };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-ink/80 p-4 " onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Search movies" className="overlay animate-fade mx-auto mt-[8vh] max-w-xl rounded-lg p-4" onClick={(e) => e.stopPropagation()}>
+    <dialog ref={dialog} aria-label="Search movies" onCancel={onClose} onClick={onClose} className="search-dialog">
+      <div className="overlay animate-fade rounded-xl p-4" onClick={(e) => e.stopPropagation()}>
         <form onSubmit={(e) => {
           e.preventDefault();
           if (state.movies[active]) go(`/movie/${state.movies[active].id}`);
@@ -80,7 +87,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -91,27 +98,37 @@ export function Navbar() {
   const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
   useEffect(() => setSearching(false), [path]);
 
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.matches("input, textarea, select"))) return;
+      event.preventDefault();
+      setSearching(true);
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
+
   return (
     <>
-      <header className="overlay sticky top-0 z-40 !border-x-0 !border-t-0">
-        <div className="shell flex h-16 items-center justify-between gap-3">
-          <Link href="/" aria-label="Film Picker home">
-            <span className="hidden sm:block"><Logo /></span>
-            <span className="sm:hidden"><LogoMark /></span>
-          </Link>
-          <nav aria-label="Main" className="hidden gap-1 lg:flex">
+      <header className="masthead sticky top-0 z-40">
+        <div className="shell flex items-center justify-between gap-3">
+          <Link href="/" aria-label="Film Picker home"><Logo /></Link>
+          <nav aria-label="Main" className="desktop-nav hidden lg:flex">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}
-                className={`rounded-md px-4 py-2 text-sm font-medium transition ${isActive(n.href) ? "bg-raised text-white" : "text-muted hover:text-white"}`}>
+              <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
                 {n.label}
-                {n.href === "/watchlist" && library.watchlist.length > 0 && <span className="ml-1.5 rounded-md bg-accent px-1.5 text-[11px] text-ink">{library.watchlist.length}</span>}
+                {n.href === "/watchlist" && !!library.watchlist.length && <span className="text-accent"> {library.watchlist.length}</span>}
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-2">
-            <button type="button" className="btn btn-ghost !px-3" onClick={() => setSearching(true)} aria-label="Search movies"><Search className="size-4" /></button>
-            <Link href="/profile" className="btn btn-ghost !px-3" aria-label="Your profile"><User className="size-4" /></Link>
-            {!user && <Link href="/login" className="btn btn-primary">Log in</Link>}
+          <div className="flex items-center gap-1 sm:gap-3">
+            <button type="button" className="search-launch" onClick={() => setSearching(true)} aria-label="Search movies" aria-keyshortcuts="/">
+              <Search size={18} /><span>Search films</span><kbd>/</kbd>
+            </button>
+            <Link href="/roulette" aria-label="Movie Roulette" className="grid size-10 place-items-center lg:hidden"><Dices size={21} /></Link>
+            <Link href="/profile" className="hidden size-10 place-items-center text-white/80 hover:text-white lg:grid" aria-label="Your profile"><User size={21} /></Link>
+            {!user && <Link href="/login" className="btn btn-primary login-link">Log in</Link>}
           </div>
         </div>
       </header>
@@ -128,11 +145,11 @@ export function Navbar() {
         </div>
       )}
 
-      <nav aria-label="Mobile" className="overlay fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 !border-x-0 !border-b-0 pb-[env(safe-area-inset-bottom)] lg:hidden">
-        {NAV.map((n) => (
+      <nav aria-label="Mobile" className="overlay mobile-nav fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 !border-x-0 !border-b-0 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {mobileNav.map((n) => (
           <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}
-            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${isActive(n.href) ? "text-white" : "text-muted"}`}>
-            <n.icon className={`size-5 ${isActive(n.href) ? "text-accent" : ""}`} />
+            className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${isActive(n.href) ? "text-accent" : "text-muted"}`}>
+            <n.icon className="size-5" />
             {n.short}
           </Link>
         ))}

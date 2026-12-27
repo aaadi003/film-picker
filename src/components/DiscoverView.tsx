@@ -9,7 +9,7 @@ import { historyFrom } from "@/lib/library";
 import type { Movie, Recommendation } from "@/lib/types";
 import type { Criteria } from "@/lib/validation";
 import { MovieCard, RecommendationCard } from "./MovieCard";
-import { GenrePicker, LanguageSelect, MoodPicker, RatingSlider, toggle } from "./Pickers";
+import { GenrePicker, LanguageSelect, MoodPicker, RatingSlider, ServicePicker, toggle } from "./Pickers";
 import { useLibrary } from "./Providers";
 import { CardSkeletons, EmptyState, ErrorState } from "./States";
 
@@ -56,7 +56,7 @@ export function DiscoverView() {
   const params = useSearchParams();
   const genreParam = Number(params.get("genre")) || null;
   const preset = (params.get("preset") ?? "") as Sort;
-  const browsing = genreParam !== null || preset in SORTS;
+  const browsing = genreParam !== null || Object.hasOwn(SORTS, preset);
   const { library, remember, ready } = useLibrary();
 
   const [genres, setGenres] = useState<number[]>([]);
@@ -68,6 +68,7 @@ export function DiscoverView() {
   const [minRating, setMinRating] = useState(0);
   const [runtime, setRuntime] = useState<RuntimeKey>("any");
   const [popularity, setPopularity] = useState<Sort>("any");
+  const [service, setService] = useState(0);
   const [adult, setAdult] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,7 +76,7 @@ export function DiscoverView() {
   const results = useRef<HTMLDivElement>(null);
   const prefilled = useRef(false);
 
-  useEffect(() => { if (genreParam) setGenres([genreParam]); if (preset in SORTS) setPopularity(preset); }, [genreParam, preset]);
+  useEffect(() => { if (genreParam) setGenres([genreParam]); if (Object.hasOwn(SORTS, preset)) setPopularity(preset); }, [genreParam, preset]);
   // Start from the saved preferences, once.
   useEffect(() => {
     if (!ready || prefilled.current) return;
@@ -92,6 +93,7 @@ export function DiscoverView() {
     if ([years.from, years.to].some((y) => y !== null && (!Number.isInteger(y) || y < 1880 || y > 2100))) { setError("Years must be between 1880 and 2100."); return; }
     if (years.from && years.to && years.from > years.to) { setError("The start year must not be after the end year."); return; }
     const criteria: Partial<Criteria> = {
+      streaming: service ? { id: service, region: library.settings.region } : undefined,
       genres, moods, languages, yearFrom: years.from, yearTo: years.to, minRating,
       runtimeMin: RUNTIMES[runtime].min, runtimeMax: RUNTIMES[runtime].max, popularity, includeAdult: adult,
     };
@@ -105,26 +107,26 @@ export function DiscoverView() {
     finally { setLoading(false); }
   };
 
-  const reset = () => { setGenres([]); setMoods([]); setLanguages([]); setPeriod("any"); setFrom(""); setTo(""); setMinRating(0); setRuntime("any"); setPopularity("any"); setAdult(false); setResult(null); setError(""); };
+  const reset = () => { setService(0); setGenres([]); setMoods([]); setLanguages([]); setPeriod("any"); setFrom(""); setTo(""); setMinRating(0); setRuntime("any"); setPopularity("any"); setAdult(false); setResult(null); setError(""); };
 
   return (
     <div className="shell py-10">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="h-page">Discover</h1>
-          <p className="mt-2 text-muted">Pick what you're after. Every filter is optional.</p>
+          <p className="mt-2 text-muted">Start with a mood or genre. Narrow the list as much as you like.</p>
         </div>
-        <Link href="/together" className="btn btn-ghost"><Users className="size-4" />Couple &amp; Group mode</Link>
+        <Link href="/together" className="btn btn-ghost"><Users className="size-4" />Pick together</Link>
       </div>
 
-      {browsing && <Browse genre={genreParam} sort={preset in SORTS ? preset : "any"} />}
+      {browsing && <Browse genre={genreParam} sort={Object.hasOwn(SORTS, preset) ? preset : "any"} />}
 
-      <form className="panel space-y-7 p-5 sm:p-8" onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label="Movie preferences">
+      <form className="discover-form panel space-y-7 p-5 sm:p-8" onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label="Movie preferences">
         {browsing && <h2 className="h-section">Narrow it down</h2>}
         <GenrePicker value={genres} onChange={setGenres} />
         <div>
           <MoodPicker value={moods} onChange={setMoods} />
-          <p className="mt-2 text-xs text-muted">TMDB has no mood filter, so Film Picker translates moods into genres and keyword themes.</p>
+          <p className="mt-2 text-xs text-muted">Each mood searches a mix of genres and themes.</p>
         </div>
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <div>
@@ -152,6 +154,11 @@ export function DiscoverView() {
               {Object.entries(RUNTIMES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </select>
           </div>
+          <div>
+            <span className="label">Streaming service</span>
+            <ServicePicker region={library.settings.region} value={service} onChange={setService} disabled={loading} />
+            <p className="mt-2 text-xs text-muted">Subscription, free and ad-supported titles. <Link href="/profile" className="underline">Change region</Link></p>
+          </div>
           <RatingSlider id="min-rating" value={minRating} onChange={setMinRating} />
           <div>
             <label className="label" htmlFor="popularity">Preference</label>
@@ -165,7 +172,7 @@ export function DiscoverView() {
           </label>
         </div>
         <div className="flex flex-wrap gap-3">
-          <button className="btn btn-primary !px-8 text-base" disabled={loading || !ready}>{loading ? "Finding…" : "Find My Perfect Movie"}</button>
+          <button className="btn btn-primary !px-8 text-base" disabled={loading || !ready}>{loading ? "Finding…" : "Find films"}</button>
           <button type="button" className="btn btn-ghost" onClick={reset}>Reset filters</button>
         </div>
       </form>

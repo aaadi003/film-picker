@@ -21,7 +21,7 @@ export function WatchlistView() {
         {library.watchlist.length} saved. {user ? "Synced to your account." : <>Stored in this browser. <Link href="/login" className="text-accent-soft underline">Log in</Link> to keep it across devices.</>}
       </p>
       {!ready ? <div className="mt-8"><CardSkeletons count={6} /></div> : !library.watchlist.length ? (
-        <div className="mt-8"><EmptyState title="Nothing saved yet">Tap the heart on any movie. <br /><Link href="/discover" className="btn btn-primary mt-4">Discover movies</Link></EmptyState></div>
+        <div className="mt-8"><EmptyState title="Nothing saved yet">Tap the bookmark on any movie. <br /><Link href="/discover" className="btn btn-primary mt-4">Discover movies</Link></EmptyState></div>
       ) : (
         <>
           <div className="my-6 grid gap-3 sm:grid-cols-3">

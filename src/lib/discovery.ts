@@ -10,6 +10,11 @@ const today = () => new Date().toISOString().slice(0, 10);
 export function discoverParams(c: Criteria, language: string | null, keywordIds: number[] = [], excludeKeywordIds: number[] = []) {
   const genres = c.genres.length ? c.genres : moodGenres(c.moods);
   const p: Record<string, string | number | boolean | null> = {
+    ...(c.streaming && {
+      watch_region: c.streaming.region,
+      with_watch_providers: c.streaming.id,
+      with_watch_monetization_types: "flatrate|free|ads",
+    }),
     include_adult: c.includeAdult,
     include_video: false,
     sort_by: "popularity.desc",
@@ -74,8 +79,10 @@ async function gather(c: Criteria) {
   const [wanted, unwanted] = await Promise.all([keywordIds(themes), keywordIds(c.excludeKeywords)]);
   const exclude = unwanted.map((k) => k.id);
   const pool = new Map<number, Candidate>();
+  const available = new Set<number>();
   const add = (movies: Movie[], keyword?: string, seed?: string) => {
     for (const movie of movies) {
+      if (c.streaming && !seed) available.add(movie.id);
       const entry = pool.get(movie.id) ?? { ...movie, matchedKeywords: [], similarTo: [] };
       if (keyword && !entry.matchedKeywords.includes(keyword)) entry.matchedKeywords.push(keyword);
       if (seed && !entry.similarTo.includes(seed)) entry.similarTo.push(seed);
@@ -111,6 +118,12 @@ async function gather(c: Criteria) {
     }
   }
   await Promise.all(jobs);
+
+  // Only discover queries are filtered by service. A seed match must also
+  // appear in a filtered list, regardless of which request finished first.
+  if (c.streaming) {
+    for (const id of pool.keys()) if (!available.has(id)) pool.delete(id);
+  }
 
   // Similar-movie lists ignore discover filters, so remove excluded themes there too.
   if (exclude.length) {

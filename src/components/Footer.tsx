@@ -4,15 +4,15 @@ import { Logo } from "./Logo";
 export function Footer() {
   const columns: [string, [string, string][]][] = [
     ["Explore", [["/", "Home"], ["/discover", "Discover"], ["/assistant", "AI Assistant"], ["/roulette", "Movie Roulette"], ["/watchlist", "My Watchlist"]]],
-    ["Together", [["/together", "Couple & Group Mode"], ["/compare", "Compare Movies"], ["/discover?preset=hidden", "Hidden Gems"]]],
+    ["Together", [["/together", "Watch together"], ["/compare", "Compare Movies"], ["/discover?preset=hidden", "Hidden Gems"]]],
     ["Company", [["/about", "About"], ["/privacy", "Privacy Policy"], ["/terms", "Terms and Conditions"], ["/contact", "Contact"]]],
   ];
   return (
-    <footer className="mt-24 border-t border-white/10 bg-surface pb-24 pt-12 lg:pb-10">
+    <footer className="mt-16 border-t border-white/10 bg-surface pb-24 pt-12 lg:pb-10">
       <div className="shell grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Logo />
-          <p className="mt-4 max-w-xs text-sm text-muted">Movie discovery with filters, an AI search box and a watchlist. Movie data comes from TMDB.</p>
+          <p className="mt-4 max-w-xs text-sm text-muted">Less scrolling. More watching.</p>
         </div>
         {columns.map(([title, links]) => (
           <nav key={title} aria-label={title}>

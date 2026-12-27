@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (intent?.needsClarification && intent.clarifyingQuestion) {
       return Response.json({ reply: intent.clarifyingQuestion, movies: [], criteria: input.previous });
     }
-    const criteria = intent ? toCriteria(intent) : criteriaSchema.parse(preset);
+    const criteria = { ...(intent ? toCriteria(intent) : criteriaSchema.parse(preset)), streaming: input.streaming };
     const history = { ...input.history, recent: [...input.history.recent, ...input.shown].slice(-500) };
     const result = await recommend(criteria, history, 8);
 

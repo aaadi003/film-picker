@@ -1,14 +1,17 @@
 import { publicOrigin } from "@/lib/site";
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Anton, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
+import "./cinema.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
+
+const poster = Anton({ subsets: ["latin"], weight: "400", variable: "--font-poster" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(publicOrigin()),
@@ -17,12 +20,13 @@ export const metadata: Metadata = {
   icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192", type: "image/png" }], apple: "/apple-icon.png" },
   openGraph: { siteName: "Film Picker", type: "website" },
 };
-export const viewport: Viewport = { themeColor: "#0f0f10", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#0b0c0f", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={`${inter.variable} ${poster.variable}`}>
       <body>
+        <link rel="preconnect" href="https://image.tmdb.org" />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[80] focus:rounded-md focus:bg-accent focus:px-4 focus:py-2">Skip to content</a>
         <Providers>
           <Navbar />

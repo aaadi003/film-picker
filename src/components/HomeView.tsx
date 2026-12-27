@@ -1,125 +1,145 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { Loader2, Send } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Clapperboard, Dices, SlidersHorizontal, Users } from "lucide-react";
 import { GENRES, img } from "@/lib/constants";
 import { api } from "@/lib/client";
-import type { Movie } from "@/lib/types";
+import { forYou } from "@/lib/personalize";
+import { moodPicks } from "@/lib/spotlight";
+import type { Movie, SavedMovie } from "@/lib/types";
 import { MovieCard } from "./MovieCard";
+import { Spotlight } from "./Spotlight";
+import { useLibrary } from "./Providers";
 import { CardSkeletons, ErrorState } from "./States";
 
-import { quickPrompts } from "@/lib/quickPicks";
-export const EXAMPLE_PROMPTS = quickPrompts;
+type Home = Record<"trending" | "popular" | "topRated" | "upcoming" | "hidden" | "short", Movie[]>;
 
-type Home = Record<"trending" | "popular" | "topRated" | "upcoming" | "hidden", Movie[]>;
+function Shelf({ title, movies, more }: { title: string; movies: (Movie | SavedMovie)[]; more?: string }) {
+  const track = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const [expanded, setExpanded] = useState(false);
 
-const HOW_IT_WORKS = [
-  ["Search by filters", "Choose genres, language, release years, runtime and a minimum rating. Moods are our own mapping to genres and keywords, because TMDB has no mood data."],
-  ["Search by sentence", "Write what you want in plain words. Gemini turns it into the same filters. It never picks films: titles, ratings and dates come from TMDB."],
-  ["See why a film matched", "Each result lists the reasons it was picked, taken from its TMDB record, such as genre, language and tagged themes."],
-  ["Save it or let us pick", "The watchlist works without an account and syncs when you sign in. Movie Roulette chooses one film from your filters."],
-];
+  useEffect(() => {
+    const el = track.current;
+    if (!el || expanded) return;
+    const update = () => setEdges({ start: el.scrollLeft < 2, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 2 });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    el.addEventListener("scroll", update);
+    update();
+    return () => { el.removeEventListener("scroll", update); observer.disconnect(); };
+  }, [movies.length, expanded]);
+
+  function page(direction: number) {
+    const el = track.current!;
+    el.scrollBy({ left: direction * el.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  }
+
+  if (!movies.length) return null;
+  const scrollable = !edges.start || !edges.end;
+  return (
+    <section className="shelf" aria-label={title}>
+      <div className="shelf-heading">
+        <h2 className="h-section">{title}</h2>
+        {more ? <Link className="all-link" href={more}>View all <ArrowUpRight size={15} /></Link>
+          : (expanded || scrollable) && <button className="all-link" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? "Show less" : "View all"}</button>}
+        {!expanded && scrollable && <div className="hidden gap-2 sm:flex">
+          <button className="stepper" disabled={edges.start} onClick={() => page(-1)} aria-label={`Previous in ${title}`}><ChevronLeft /></button>
+          <button className="stepper" disabled={edges.end} onClick={() => page(1)} aria-label={`Next in ${title}`}><ChevronRight /></button>
+        </div>}
+      </div>
+      <div ref={track} className={expanded ? "grid-movies" : "rail"}>
+        {movies.map(movie => <MovieCard key={movie.id} movie={movie} />)}
+      </div>
+    </section>
+  );
+}
+
+function Finder() {
+  const router = useRouter();
+  const [prompt, setPrompt] = useState("");
+  return (
+    <form className="finder" onSubmit={e => {
+      e.preventDefault();
+      const q = prompt.trim();
+      router.push(q ? `/assistant?q=${encodeURIComponent(q)}` : "/assistant");
+    }}>
+      <Clapperboard size={23} aria-hidden="true" className="text-accent" />
+      <input aria-label="Describe the movie you want" placeholder="What do you feel like watching?" minLength={2} maxLength={600}
+        value={prompt} onChange={e => setPrompt(e.target.value)} />
+      <Link href="/discover" className="finder-link" aria-label="Choose filters"><SlidersHorizontal size={17} /><span>Filters</span></Link>
+      <Link href="/roulette" className="finder-link" aria-label="Surprise me"><Dices size={19} /><span>Surprise me</span></Link>
+      <button className="btn btn-primary" disabled={prompt.trim().length === 1} aria-label="Find films"><span>Find films</span><ArrowRight size={18} /></button>
+    </form>
+  );
+}
 
 export function HomeView() {
-  const router = useRouter();
+  const { library, ready } = useLibrary();
   const [data, setData] = useState<Home | null>(null);
   const [error, setError] = useState("");
-  const [prompt, setPrompt] = useState("");
-  const [sending, setSending] = useState(false);
-
   const load = useCallback(() => {
+    const controller = new AbortController();
     setError("");
-    api<Home>("/api/home").then(setData).catch((e) => setError(e.message));
+    api<Home>("/api/home", { signal: controller.signal }).then(setData).catch(e => {
+      if (!controller.signal.aborted) setError(e.message);
+    });
+    return () => controller.abort();
   }, []);
   useEffect(load, [load]);
 
-  const ask = (text: string) => {
-    if (text.trim().length < 2) return;
-    setSending(true);
-    router.push(`/assistant?q=${encodeURIComponent(text.trim())}`);
-  };
-
-  const backdrop = data?.trending.find((m) => m.backdropPath);
-  const posters = data?.trending.filter((m) => m.posterPath).slice(0, 3) ?? [];
-
-  const rows: [string, Movie[] | undefined, string][] = [
-    ["Trending this week", data?.trending, ""],
-    ["Popular right now", data?.popular, "/discover?preset=popular"],
-    ["Top rated", data?.topRated, "/discover?preset=toprated"],
-    ["Hidden gems", data?.hidden, "/discover?preset=hidden"],
-    ["Coming soon", data?.upcoming, ""],
-  ];
+  const picks = useMemo(() => data && ready
+    ? forYou(Object.values(data).flat(), library, new Date().toISOString().slice(0, 10)) : [], [data, library, ready]);
 
   return (
     <>
-      <section className="relative isolate overflow-hidden border-b border-line">
-        {backdrop && <img src={img(backdrop.backdropPath, "w1280")!} alt="" className="absolute inset-0 -z-20 size-full object-cover" />}
-        <div className="absolute inset-0 -z-10 bg-ink/85" />
-        <div className="shell grid items-center gap-10 py-10 lg:grid-cols-[1.4fr_1fr] lg:py-20">
-          <div>
-            <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-6xl">Find a movie to watch tonight.</h1>
-            <p className="mt-5 max-w-xl text-white/80">Tell us the mood, language and time you have. Get a shortlist with reasons for each pick.</p>
-            <form className="mt-6 flex flex-col gap-3 sm:flex-row" onSubmit={(e) => { e.preventDefault(); ask(prompt); }}>
-              <input className="field flex-1" value={prompt} maxLength={600} onChange={(e) => setPrompt(e.target.value)} aria-label="Describe the movie you want" placeholder="A slow-burn mystery set somewhere cold" />
-              <button className="btn btn-primary" disabled={sending || prompt.trim().length < 2}>
-                {sending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}Find films
-              </button>
-            </form>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {EXAMPLE_PROMPTS.map((p) => <button type="button" key={p} className="chip bg-ink/70 text-left" onClick={() => ask(p)}>{p}</button>)}
-            </div>
-            <div className="mt-7 flex flex-wrap items-center gap-5 text-sm font-semibold text-accent-soft">
-              <Link href="/discover">Choose filters</Link>
-              <Link href="/roulette">Surprise me</Link>
-              <Link href="/together">Pick with friends</Link>
-            </div>
+      <Spotlight />
+      <div className="shell home-shelves" id="explore">
+        <Finder />
+        {error ? <ErrorState message={error} onRetry={load} /> : data ?
+          <Shelf title="Trending this week" movies={data.trending} /> :
+          <section><h2 className="h-section mb-4">Trending this week</h2><CardSkeletons count={6} rail /></section>}
+
+        <section aria-label="Pick a mood">
+          <div className="shelf-heading">
+            <h2 className="h-section">Pick a mood</h2>
+            <Link className="all-link" href="/discover">All filters <SlidersHorizontal size={15} /></Link>
           </div>
-          {posters.length > 0 && (
-            <ul className="hidden grid-cols-3 gap-2 lg:grid [&>li:first-child]:rotate-[-7deg] [&>li:last-child]:rotate-[7deg] [&>li:nth-child(2)]:-translate-y-6" aria-label="Trending posters">
-              {posters.map((m) => (
-                <li key={m.id}>
-                  <Link href={`/movie/${m.id}`} aria-label={m.title}><img src={img(m.posterPath, "w342")!} alt={`${m.title} poster`} className="aspect-[2/3] w-full rounded-xl border border-white/20 object-cover shadow-2xl motion-safe:transition-transform motion-safe:hover:-translate-y-2" /></Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-
-      <div id="explore" className="shell scroll-mt-20">
-        {error ? <div className="mt-12"><ErrorState message={error} onRetry={load} /></div> : rows.map(([title, movies, more]) => (
-          (!data || movies!.length > 0) && (
-            <section key={title} className="mt-12">
-              <div className="flex items-end justify-between gap-3">
-                <h2 className="h-section">{title}</h2>
-                {more && <Link href={more} className="text-sm text-accent-soft hover:underline">See more</Link>}
-              </div>
-              {data ? <div className="rail">{movies!.map((m) => <MovieCard key={m.id} movie={m} />)}</div> : <CardSkeletons count={6} rail />}
-            </section>
-          )
-        ))}
-
-        <section className="mt-14" aria-labelledby="genres-heading">
-          <h2 id="genres-heading" className="h-section">Browse by genre</h2>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {GENRES.map((g) => (
-              <Link key={g.id} href={`/discover?genre=${g.id}`} className="panel p-4 text-sm font-semibold transition-colors hover:border-accent">{g.name}</Link>
+          <div className="mood-grid">
+            {moodPicks.map(m => (
+              <Link key={m.label} href={`/assistant?q=${encodeURIComponent(m.prompt)}`} className="mood-still">
+                <img src={img(m.image, "w780")!} alt="" loading="lazy" />
+                <span>{m.label}</span>
+              </Link>
             ))}
           </div>
         </section>
-
-        <section className="mt-16" aria-labelledby="how-heading">
-          <h2 id="how-heading" className="h-section">How it works</h2>
-          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
-            {HOW_IT_WORKS.map(([title, text]) => (
-              <div key={title} className="panel p-5">
-                <dt className="font-semibold">{title}</dt>
-                <dd className="mt-2 text-sm text-muted">{text}</dd>
-              </div>
-            ))}
-          </dl>
+        <Shelf title="Picked for you" movies={picks} />
+        {ready && <Shelf title="From your watchlist" movies={library.watchlist.slice(0, 12)} more="/watchlist" />}
+        {data && <Shelf title="Hidden gems" movies={data.hidden} more="/discover?preset=hidden" />}
+        <section className="group-invite">
+          <Users size={30} className="text-accent" />
+          <div>
+            <h2 className="h-section">Making it a movie night?</h2>
+            <p className="mt-1 text-sm text-muted">Find a film that works for everyone, or compare your finalists.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/compare" className="btn btn-ghost">Compare films</Link>
+            <Link href="/together" className="btn btn-primary">Pick together <ArrowRight size={16} /></Link>
+          </div>
+        </section>
+        {data && <>
+          <Shelf title="Popular in India" movies={data.popular} />
+          <Shelf title="Under 90 minutes" movies={data.short ?? []} />
+          <Shelf title="Top rated" movies={data.topRated} more="/discover?preset=toprated" />
+          <Shelf title="Coming soon" movies={data.upcoming} />
+        </>}
+        <section aria-label="Browse by genre">
+          <h2 className="h-section mb-4">Browse by genre</h2>
+          <div className="genre-directory">
+            {GENRES.map(g => <Link key={g.id} href={`/discover?genre=${g.id}`}>{g.name}<ArrowUpRight size={15} /></Link>)}
+          </div>
         </section>
       </div>
     </>

@@ -1,21 +1,49 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Send, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowUp, Loader2, Trash2, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { historyFrom } from "@/lib/library";
 import type { Recommendation } from "@/lib/types";
 import type { Criteria } from "@/lib/validation";
-import { EXAMPLE_PROMPTS } from "./HomeView";
+import { GENRE_NAMES, LANGUAGES, MOODS, img, type MoodKey } from "@/lib/constants";
+import { quickPrompts } from "@/lib/quickPicks";
 import { RecommendationCard } from "./MovieCard";
+import { ServicePicker } from "./Pickers";
 import { useLibrary } from "./Providers";
 
-interface Message { id: number; from: "user" | "ai"; text: string; movies?: Recommendation[]; error?: boolean; retry?: string }
+interface Message { id: number; from: "user" | "ai"; text: string; movies?: Recommendation[]; error?: boolean; retry?: string; filters?: Criteria }
 interface Session { messages: Message[]; criteria: Criteria | null; shown: number[] }
 
 const KEY = "filmpicker:chat";
 const MAX_MESSAGES = 30;
 const empty: Session = { messages: [], criteria: null, shown: [] };
+
+async function rerun(criteria: Criteria, history: ReturnType<typeof historyFrom>) {
+  const data = await api<{ movies: Recommendation[]; relaxed: string[] }>("/api/recommend", {
+    body: { criteria, history },
+  });
+  const reply = !data.movies.length ? "No more matches. Try removing another filter."
+    : data.relaxed.length ? "I widened the search on " + data.relaxed.join(", ") + "."
+    : "Here are the matches for your updated filters.";
+  return { movies: data.movies, reply, criteria };
+}
+
+function activeFilters(c: Criteria): [string, Partial<Criteria>][] {
+  const chips: [string, Partial<Criteria>][] = [];
+  if (c.genres.length) chips.push([c.genres.map(g => GENRE_NAMES[g]).join(" / "), { genres: [] }]);
+  if (c.moods.length) chips.push([c.moods.map(m => MOODS[m as MoodKey].label).join(", "), { moods: [] }]);
+  if (c.languages.length) chips.push([c.languages.map(l => LANGUAGES.find(([k]) => l === k)?.[1] ?? l).join(", "), { languages: [] }]);
+  if (c.runtimeMax) chips.push([`Up to ${c.runtimeMax} min`, { runtimeMax: null }]);
+  if (c.runtimeMin) chips.push([`At least ${c.runtimeMin} min`, { runtimeMin: null }]);
+  if (c.yearFrom || c.yearTo) chips.push([`${c.yearFrom ?? "Any year"} to ${c.yearTo ?? "now"}`, { yearFrom: null, yearTo: null }]);
+  if (c.minRating) chips.push([`Rated ${c.minRating}+`, { minRating: 0 }]);
+  if (c.keywords.length) chips.push([c.keywords.join(", "), { keywords: [] }]);
+  if (c.similarTo.length) chips.push(["Like " + c.similarTo.join(", "), { similarTo: [] }]);
+  if (c.excludeGenres.length || c.excludeKeywords.length) chips.push(["No " + [...c.excludeGenres.map(g => GENRE_NAMES[g]), ...c.excludeKeywords].join(", "), { excludeGenres: [], excludeKeywords: [] }]);
+  if (c.popularity !== "any") chips.push([{ popular: "Popular", hidden: "Hidden gems", new: "New", toprated: "Top rated" }[c.popularity], { popularity: "any" }]);
+  return chips;
+}
 
 export function AssistantView() {
   const params = useSearchParams();
@@ -23,12 +51,13 @@ export function AssistantView() {
   const [session, setSession] = useState<Session>(empty);
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
+  const [service, setService] = useState(0);
   const [busy, setBusy] = useState(false);
   const sessionRef = useRef(session);
   const busyRef = useRef(false);
   const generation = useRef(0);
   const asked = useRef("");
-  const end = useRef<HTMLDivElement>(null);
+  const latest = useRef<HTMLDivElement>(null);
 
   const update = useCallback((next: Session) => {
     sessionRef.current = next;
@@ -37,14 +66,19 @@ export function AssistantView() {
   }, []);
 
   useEffect(() => {
+    if (!ready || loaded) return;
     try {
       const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
-      if (saved?.messages) { sessionRef.current = saved; setSession(saved); }
+      if (saved?.messages) {
+        sessionRef.current = saved;
+        setSession(saved);
+        if (saved.criteria?.streaming?.region === library.settings.region) setService(saved.criteria.streaming.id);
+      }
     } catch {}
     setLoaded(true);
-  }, []);
+  }, [ready, loaded, library.settings.region]);
 
-  const send = useCallback(async (raw: string) => {
+  const send = useCallback(async (raw: string, filters?: Criteria, serviceId = service) => {
     const message = raw.trim().slice(0, 600);
     if (message.length < 2 || busyRef.current) return;
     busyRef.current = true; setBusy(true); setText("");
@@ -53,9 +87,13 @@ export function AssistantView() {
     const context = before.messages.filter((m) => m.from === "user").slice(-6).map((m) => m.text);
     update({ ...before, messages: [...before.messages, { id: Date.now(), from: "user" as const, text: message }].slice(-MAX_MESSAGES) });
     try {
-      const data = await api<{ reply: string; movies: Recommendation[]; criteria: Criteria | null }>("/api/ai", {
-        body: { message, context, previous: before.criteria, shown: before.shown.slice(-100), history: historyFrom(library) },
-      });
+      const history = historyFrom(library);
+      const streaming = serviceId ? { id: serviceId, region: library.settings.region } : undefined;
+      const data = filters
+        ? await rerun({ ...filters, streaming }, { ...history, recent: [...history.recent, ...before.shown].slice(-500) })
+        : await api<{ reply: string; movies: Recommendation[]; criteria: Criteria | null }>("/api/ai", {
+          body: { message, context, streaming, previous: before.criteria, shown: before.shown.slice(-100), history },
+        });
       if (run !== generation.current) return;
       const ids = data.movies.map((m) => m.id);
       const now = sessionRef.current;
@@ -67,11 +105,11 @@ export function AssistantView() {
     } catch (e) {
       if (run !== generation.current) return;
       const now = sessionRef.current;
-      update({ ...now, messages: [...now.messages, { id: Date.now() + 1, from: "ai" as const, text: (e as Error).message, error: true, retry: message }] });
+      update({ ...now, messages: [...now.messages, { id: Date.now() + 1, from: "ai" as const, text: (e as Error).message, error: true, retry: message, filters }] });
     } finally {
       if (run === generation.current) { busyRef.current = false; setBusy(false); }
     }
-  }, [library, remember, update]);
+  }, [library, remember, update, service]);
 
   // A prompt handed over from the home page runs once.
   useEffect(() => {
@@ -82,55 +120,93 @@ export function AssistantView() {
     void send(q);
   }, [params, loaded, ready, send]);
 
-  useEffect(() => { if (session.messages.length) end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [session.messages.length, busy]);
+  // Anchor at the first result of the latest turn, not the last card.
+  const last = session.messages.at(-1);
+  useEffect(() => {
+    if (session.messages.length > 2) latest.current?.scrollIntoView({ block: "start" });
+  }, [last?.id, session.messages.length]);
 
-  const clear = () => { generation.current++; busyRef.current = false; setBusy(false); update(empty); };
+  const clear = () => {
+    generation.current++;
+    busyRef.current = false;
+    setBusy(false);
+    setText("");
+    setService(0);
+    update(empty);
+    window.scrollTo(0, 0);
+  };
+  const filters = session.criteria;
+  const emptyChat = session.messages.length === 0;
+  const composer = (
+    <form className="chat-composer" onSubmit={e => { e.preventDefault(); void send(text); }}>
+      <input value={text} maxLength={600} onChange={e => setText(e.target.value)}
+        placeholder={emptyChat ? "A tense mystery set on a train…" : "Refine the list or start a new search…"} aria-label="Message Film Picker AI" />
+      <button className="btn btn-primary" disabled={busy || text.trim().length < 2 || !ready} aria-label="Send"><ArrowUp size={20} /></button>
+    </form>
+  );
 
   return (
-    <div className="shell !max-w-4xl py-8">
+    <div className="shell chat-page py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-2xl font-bold">AI Assistant</h1>
-            <p className="text-sm text-muted">Every film comes from TMDB. The AI only works out what to search for.</p>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <button type="button" className="chip" aria-pressed={library.settings.noSpoilers} onClick={() => saveSettings({ ...library.settings, noSpoilers: !library.settings.noSpoilers })}>No-spoiler mode</button>
-          <button type="button" className="btn btn-ghost !min-h-10" onClick={clear} disabled={!session.messages.length}><Trash2 className="size-4" />Clear</button>
+        <h1 className="eyebrow">AI Assistant</h1>
+        <div className="chat-tools flex flex-wrap items-center gap-2">
+          <ServicePicker region={library.settings.region} value={service} disabled={busy || !ready} onChange={id => {
+            setService(id);
+            if (filters) {
+              void send(id ? "Filter by selected streaming service" : "Search all services", filters, id);
+            }
+          }} />
+          <button type="button" className="chip" aria-pressed={library.settings.noSpoilers} onClick={() => saveSettings({ ...library.settings, noSpoilers: !library.settings.noSpoilers })}>No spoilers</button>
+          {!emptyChat && <button type="button" className="btn btn-ghost !min-h-10" onClick={clear}><Trash2 size={16} />Clear</button>}
         </div>
       </div>
-
-      <div className="mt-6 min-h-[45vh] space-y-5" role="log" aria-live="polite">
-        {!session.messages.length && (
-          <div className="panel p-6 sm:p-10">
-            <h2 className="h-section">What do you feel like watching?</h2>
-            <p className="mt-2 text-muted">Mention a mood, a film you loved, a language, or what you want to avoid. Then refine: “something less popular”, “newer”, “no horror”.</p>
-            <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              {EXAMPLE_PROMPTS.map((p) => <button type="button" key={p} className="chip !rounded-lg !py-3 text-left" onClick={() => send(p)}>{p}</button>)}
-            </div>
+      {emptyChat ? (
+        <section className="chat-intro">
+          <h2>What’s the mood?</h2>
+          <p className="mt-4 text-muted">Start with a film you love, how much time you have or a genre you’d rather skip.</p>
+          {composer}
+          <div className="grid gap-x-7 sm:grid-cols-2">
+            {quickPrompts.map((prompt, i) => (
+              <button key={prompt} disabled={!ready} type="button" className="chat-example" onClick={() => send(prompt)}>
+                <img width={68} height={42} alt="" src={img(["/hiKmpZMGZsrkA3cdce8a7Dpos1j.jpg", "/u7kuUaySqXBVAtqEl9vkTkAzHV9.jpg", "/8sNiAPPYU14PUepFNeSNGUTiHW.jpg", "/6n53UI4mX9QMfe2S0Pgt8mGebY1.jpg"][i], "w300")!} />
+                {prompt}<ArrowRight size={16} className="ml-auto shrink-0" />
+              </button>
+            ))}
           </div>
-        )}
-        {session.messages.map((m) => (
-          <div key={m.id} className={`animate-fade ${m.from === "user" ? "flex justify-end" : ""}`}>
-            <p className={`inline-block max-w-[90%] rounded-lg px-5 py-3 text-sm leading-relaxed ${m.from === "user" ? "rounded-br-sm bg-accent text-ink" : m.error ? "rounded-bl-sm border border-amber-300/40 bg-amber-300/10" : "overlay rounded-bl-sm"}`}>{m.text}</p>
-            {m.retry && <a href="/discover" className="btn btn-ghost ml-2">Choose filters</a>}
-            {m.retry && <button type="button" className="btn btn-ghost ml-2 !min-h-9 text-xs" disabled={busy} onClick={() => send(m.retry!)}>Retry</button>}
-            {!!m.movies?.length && <div className="mt-3 space-y-3">{m.movies.map((movie) => <RecommendationCard key={movie.id} movie={movie} />)}</div>}
+          <p className="mt-7 text-xs text-muted">The assistant turns your request into filters. Movie data comes from TMDB.</p>
+        </section>
+      ) : (
+        <>
+          <div className="mt-6 min-h-[46vh] space-y-5" role="log" aria-live="polite">
+            {session.messages.map(m => (
+              <div key={m.id} ref={m === last ? latest : undefined} className={`animate-fade ${m.from === "user" ? "flex justify-end" : ""}`}>
+                <p className={`inline-block max-w-[95%] text-sm leading-relaxed wrap-anywhere ${m.from === "user" ? "rounded-lg bg-raised px-5 py-3 font-medium" : m.error ? "text-amber-300" : "text-muted"}`}>{m.text}</p>
+                {m.retry && <div className="mt-3 flex gap-2">
+                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => send(m.retry!, m.filters)}>Retry</button>
+                  <a href="/discover" className="btn btn-ghost">Choose filters</a>
+                </div>}
+                {m === last && m.from === "ai" && !m.error && filters && !busy && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {activeFilters(filters).map(([label, patch], i) => <button key={i} type="button"
+                      className="chip flex max-w-full items-center gap-2 !text-xs" aria-label={"Remove filter " + label}
+                      onClick={() => send("Remove filter: " + label, { ...filters, ...patch })}>
+                      <span className="truncate">{label}</span><X size={14} className="shrink-0" />
+                    </button>)}
+                  </div>
+                )}
+                {!!m.movies?.length && <div className="mt-5 grid gap-4 lg:grid-cols-2">{m.movies.map(movie => <RecommendationCard key={movie.id} movie={movie} />)}</div>}
+              </div>
+            ))}
+            {busy && <p role="status" className="inline-flex items-center gap-2 text-sm text-muted"><Loader2 className="size-4 animate-spin" />Finding films…</p>}
           </div>
-        ))}
-        {busy && (
-          <p role="status" className="overlay inline-flex items-center gap-2 rounded-lg px-5 py-4 text-sm text-muted">
-            <Loader2 className="size-4 animate-spin" />Finding films…
-          </p>
-        )}
-        <div ref={end} />
-      </div>
-
-      <form className="overlay sticky bottom-20 mt-6 flex gap-2 rounded-md p-2 lg:bottom-4" onSubmit={(e) => { e.preventDefault(); void send(text); }}>
-        <input className="field !border-0" value={text} maxLength={600} onChange={(e) => setText(e.target.value)} placeholder="Describe your ideal movie…" aria-label="Message Film Picker AI" />
-        <button className="btn btn-primary !px-4" disabled={busy || text.trim().length < 2 || !ready} aria-label="Send"><Send className="size-5" /></button>
-      </form>
+          {last?.movies?.length && filters ? <div className="mt-5 flex flex-wrap gap-2">
+            <button className="chip" onClick={() => send("Show more like these", filters)}>More like these</button>
+            {!filters.runtimeMax && (!filters.runtimeMin || filters.runtimeMin < 90) && <button className="chip" onClick={() => send("Under 90 minutes", { ...filters, runtimeMax: 89 })}>Under 90 minutes</button>}
+            {filters.popularity !== "hidden" && <button className="chip" onClick={() => send("Show hidden gems", { ...filters, popularity: "hidden" })}>Hidden gems</button>}
+          </div> : null}
+          {composer}
+        </>
+      )}
     </div>
   );
 }

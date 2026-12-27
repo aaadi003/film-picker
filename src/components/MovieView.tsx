@@ -75,14 +75,14 @@ export function MovieView({ id }: { id: number }) {
 
   return (
     <article>
-      <div className="relative h-48 border-b border-line bg-surface sm:h-72">
-        {movie.backdropPath && <img src={img(movie.backdropPath, "w1280")!} alt="" className="size-full object-cover object-top opacity-60" />}
+      <div className="film-banner relative h-56 bg-surface sm:h-80">
+        {movie.backdropPath && <img src={img(movie.backdropPath, "w1280")!} alt="" className="size-full object-cover object-[center_36%] opacity-85" />}
       </div>
       <div className="shell relative -mt-20 sm:-mt-28">
         <div className="grid gap-6 md:grid-cols-[16rem_1fr] md:gap-10">
           <div className="mx-auto w-44 md:w-full"><Poster path={movie.posterPath} title={movie.title} size="w500" className="" /></div>
           <div className="min-w-0">
-            <h1 className="h-page md:pt-24">{movie.title}</h1>
+            <h1 className="h-page md:pt-28">{movie.title}</h1>
             {movie.tagline && !library.settings.noSpoilers && <p className="mt-1 italic text-accent-soft">{movie.tagline}</p>}
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
               <span>{movie.releaseDate ? new Date(`${movie.releaseDate}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "Release date unknown"}</span>
@@ -93,11 +93,11 @@ export function MovieView({ id }: { id: number }) {
 
             <div className="mt-5 flex flex-wrap gap-3">
               {movie.trailerKey
-                ? <button type="button" className="btn btn-primary" onClick={() => setTrailer(true)}><Play className="size-4 fill-white" />Watch Trailer</button>
+                ? <button type="button" className="btn btn-primary" onClick={() => setTrailer(true)}><Play className="size-4 fill-current" />Watch Trailer</button>
                 : <span className="self-center text-sm text-muted">No trailer available</span>}
               <WatchlistButton movie={movie} full />
-              {(movie.similar.length > 0 || movie.recommended.length > 0) && <a href="#similar" className="btn btn-ghost"><Shuffle className="size-4" />Discover Similar Movies</a>}
-              <button type="button" className="btn btn-ghost" onClick={share}><Share2 className="size-4" />Share Movie</button>
+              {(movie.similar.length > 0 || movie.recommended.length > 0) && <a href="#similar" className="btn btn-ghost"><Shuffle className="size-4" />Similar films</a>}
+              <button type="button" className="btn btn-ghost" onClick={share}><Share2 className="size-4" />Share</button>
               <Link href={`/compare?ids=${movie.id}`} className="btn btn-ghost"><Columns2 className="size-4" />Compare</Link>
             </div>
 

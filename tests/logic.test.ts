@@ -1,3 +1,5 @@
+import { forYou } from "../src/lib/personalize";
+import { features, moodPicks } from "../src/lib/spotlight";
 import { publicOrigin } from "../src/lib/site";
 import { quickPick, quickPrompts } from "../src/lib/quickPicks";
 import assert from "node:assert/strict";
@@ -230,4 +232,46 @@ test("full library history keeps older exclusions and respects database caps", (
   assert.equal(h.watched[0], 1);
   assert.equal(h.rejected.length, 10000);
   assert.equal(historySchema.safeParse({ watched: [...h.watched, 10001] }).success, false);
+});
+
+test("all mood buttons have validated filters and featured films have usable images", () => {
+  for (const pick of moodPicks) {
+    assert.ok(img(pick.image));
+    const criteria = criteriaSchema.parse(quickPick(pick.prompt));
+    assert.ok(criteria.genres.length || criteria.moods.length);
+  }
+  assert.equal(new Set(features.map(f => f.id)).size, features.length);
+  for (const f of features) {
+    assert.ok(img(f.backdrop));
+    assert.ok(img(f.posterPath));
+    assert.match(f.trailer, /^[\w-]{11}$/);
+  }
+});
+
+test("personal recommendations need a signal and exclude unavailable, saved and blocked films", () => {
+  const lib = emptyLibrary();
+  const entry = (id: number, over: Partial<Candidate> = {}) => movie({ id, posterPath: "/test.jpg", ...over });
+  const pool = [entry(1), entry(2), entry(2), entry(3), entry(4), entry(5), entry(6, { releaseDate: "2030-01-01" }),
+    entry(7, { rating: 5 }), entry(8, { genreIds: [35] }), entry(9, { adult: true })];
+  const picks = () => forYou(pool, lib, "2026-01-01").map(m => m.id);
+  assert.deepEqual(picks(), []);
+  lib.watchlist = [saved(1, { genreIds: [53] })];
+  lib.settings.minimumRating = 7;
+  lib.watched = [3];
+  lib.rejected = [4];
+  lib.recent = [5];
+  assert.deepEqual(picks(), [2]);
+  lib.settings.avoidRecent = false;
+  assert.deepEqual(picks(), [2, 5]);
+  lib.settings.preferredLanguages = ["en"];
+  assert.ok(picks().includes(8));
+});
+
+test("streaming region and service stay together in movie discovery queries", () => {
+  const query = discoverParams(crit({ streaming: { id: 8, region: "IN" } }), "hi");
+  assert.equal(query.watch_region, "IN");
+  assert.equal(query.with_watch_providers, 8);
+  assert.equal(query.with_watch_monetization_types, "flatrate|free|ads");
+  assert.equal(discoverParams(crit(), null).watch_region, undefined);
+  assert.equal(criteriaSchema.safeParse({ streaming: { id: 0, region: "XX" } }).success, false);
 });
