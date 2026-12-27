@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <Article title="Contact">
       {contactEmail
-        ? <p>{operator ? `${operator}: ` : ""}write to <a href={`mailto:${contactEmail}`}>{contactEmail}</a> for questions, bug reports, or to ask for your account and data to be deleted.</p>
+        ? <p>{operator ? `${operator}: ` : ""}Write to <a href={`mailto:${contactEmail}`}>{contactEmail}</a> for questions, bug reports, or requests to delete your account and data.</p>
         : <p>No contact address has been set for this site yet.</p>}
     </Article>
   );

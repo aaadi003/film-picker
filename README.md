@@ -22,7 +22,7 @@ Before deploying: `npm run typecheck && npm test && npm run build`. Commit the `
 | `GEMINI_API_KEY` | AI assistant | aistudio.google.com/apikey |
 | `GEMINI_MODEL` | Optional model override | ai.google.dev/gemini-api/docs/models |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Accounts and sync | Supabase, Project Settings, API |
-| `NEXT_PUBLIC_CONTACT_EMAIL` | Contact page | your address |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | Contact page | your address |
 
 Without Gemini or Supabase the rest of the app still works.
 
@@ -64,7 +64,7 @@ Run `npm run prelaunch`. It exits with an error until all of these are done:
 
 1. **Custom domain.** In Vercel: Project, Settings, Domains, add your domain and set the DNS records Vercel shows at your registrar. Then set `NEXT_PUBLIC_SITE_URL=https://your-domain` in Vercel's environment variables and redeploy. Also add the domain to Supabase's Redirect URLs.
 2. **Favicon.** Included in `public/` (ico, svg, 192px, Apple touch icon). Replace the files to change the design, keeping the same names.
-3. **Privacy policy and terms.** Pages exist at `/privacy` and `/terms` and are linked in the footer. Set `NEXT_PUBLIC_OPERATOR_NAME` and `NEXT_PUBLIC_CONTACT_EMAIL`, and have a lawyer review the text for your country.
+3. **Privacy policy and terms.** Pages exist at `/privacy` and `/terms` and are linked in the footer. Set `NEXT_PUBLIC_OPERATOR_NAME` and `NEXT_PUBLIC_SUPPORT_EMAIL`, and have a lawyer review the text for your country.
 4. **No "Made with AI" tag.** The check fails if one appears in the code. The Next.js corner badge is development-only and is turned off.
 5. **TMDB logo.** The official short logo is included in `public/tmdb-logo.svg`.
 

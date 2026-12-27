@@ -46,7 +46,7 @@ check("Privacy policy page exists", privacy.length > 2000);
 check("Terms and conditions page exists", terms.length > 2000);
 check("Footer links to both pages", footer.includes('"/privacy"') && footer.includes('"/terms"'));
 check("Operator name set (NEXT_PUBLIC_OPERATOR_NAME)", (env.NEXT_PUBLIC_OPERATOR_NAME ?? "").trim().length >= 2);
-check("Contact email set and valid (NEXT_PUBLIC_CONTACT_EMAIL)", /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(env.NEXT_PUBLIC_CONTACT_EMAIL ?? ""), env.NEXT_PUBLIC_CONTACT_EMAIL || "not set");
+check("Contact email set and valid (NEXT_PUBLIC_SUPPORT_EMAIL)", /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(env.NEXT_PUBLIC_SUPPORT_EMAIL ?? ""), env.NEXT_PUBLIC_SUPPORT_EMAIL || "not set");
 
 // 4. TMDB terms
 check("TMDB logo present (public/tmdb-logo.svg), required by TMDB's terms", existsSync(join(root, "public/tmdb-logo.svg")));

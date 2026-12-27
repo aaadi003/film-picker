@@ -1,6 +1,6 @@
-/** Who runs the site and how to reach them. Set in the environment, never hard-coded. */
+/** Who runs the site and how to reach them. Use a dedicated public inbox even when the deployment has legacy contact settings. */
 export const operator = process.env.NEXT_PUBLIC_OPERATOR_NAME || "";
-export const contactEmail = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
+export const contactEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim() || "filmpickerlive@gmail.com";
 export const LEGAL_UPDATED = "10 December 2026";
 
 export function publicOrigin(value = process.env.NEXT_PUBLIC_SITE_URL) {
