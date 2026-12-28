@@ -11,7 +11,7 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
 
 export function CardSkeletons({ count = 12, rail = false }: { count?: number; rail?: boolean }) {
   return (
-    <div className={rail ? "rail" : "grid-movies"} aria-busy="true" aria-label="Loading movies">
+    <div className={rail ? "rail" : "grid-movies"} role="status" aria-busy="true" aria-label="Loading movies">
       {Array.from({ length: count }, (_, i) => <div key={i} className="aspect-[2/3] animate-pulse rounded-lg bg-white/5" />)}
     </div>
   );

@@ -18,8 +18,9 @@ export async function catalogue() {
   if (firstFailure && !lists.some(list => list.status === "fulfilled")) throw firstFailure.reason;
   const [trending, popular, topRated, upcoming, hidden, short] = lists.map(list =>
     list.status === "fulfilled" ? list.value.movies : []);
+  const cards = (movies: typeof trending) => movies.map(movie => ({ ...movie, overview: "", backdropPath: null }));
   return {
-    trending, popular, topRated, short, hidden,
-    upcoming: upcoming.filter((m) => m.releaseDate && m.releaseDate > today),
+    trending: cards(trending), popular: cards(popular), topRated: cards(topRated), short: cards(short), hidden: cards(hidden),
+    upcoming: cards(upcoming.filter((m) => m.releaseDate && m.releaseDate > today)),
   };
 }

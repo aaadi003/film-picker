@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Clapperboard, Dices, SlidersHorizontal, Users } from "lucide-react";
 import { GENRES, img } from "@/lib/constants";
+import { handOffPrompt } from "@/lib/chat";
 import { api } from "@/lib/client";
 import { forYou } from "@/lib/personalize";
 import { moodPicks } from "@/lib/spotlight";
@@ -18,7 +19,19 @@ type Home = Record<"trending" | "popular" | "topRated" | "upcoming" | "hidden" |
 function Shelf({ title, movies, more }: { title: string; movies: (Movie | SavedMovie)[]; more?: string }) {
   const track = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
+  const [near, setNear] = useState(title === "Trending this week" || !movies.length || movies.length <= 12);
   const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el || near) return;
+    if (!("IntersectionObserver" in window)) { setNear(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setNear(true); observer.disconnect(); }
+    }, { rootMargin: "420px 0px" });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [near, movies.length]);
 
   useEffect(() => {
     const el = track.current;
@@ -29,7 +42,7 @@ function Shelf({ title, movies, more }: { title: string; movies: (Movie | SavedM
     el.addEventListener("scroll", update);
     update();
     return () => { el.removeEventListener("scroll", update); observer.disconnect(); };
-  }, [movies.length, expanded]);
+  }, [movies.length, expanded, near]);
 
   function page(direction: number) {
     const el = track.current!;
@@ -50,7 +63,7 @@ function Shelf({ title, movies, more }: { title: string; movies: (Movie | SavedM
         </div>}
       </div>
       <div ref={track} className={expanded ? "grid-movies" : "rail"}>
-        {movies.map(movie => <MovieCard key={movie.id} movie={movie} />)}
+        {!near && !expanded ? <div aria-hidden="true" className="shelf-space" /> : movies.map(movie => <MovieCard key={movie.id} movie={movie} />)}
       </div>
     </section>
   );
@@ -58,19 +71,23 @@ function Shelf({ title, movies, more }: { title: string; movies: (Movie | SavedM
 
 function Finder() {
   const router = useRouter();
+  const { ready, user } = useLibrary();
   const [prompt, setPrompt] = useState("");
   return (
     <form className="finder" onSubmit={e => {
       e.preventDefault();
       const q = prompt.trim();
-      router.push(q ? `/assistant?q=${encodeURIComponent(q)}` : "/assistant");
+      if (!ready || q.length === 1) return;
+      handOffPrompt(q, user?.id ?? "guest");
+      setPrompt("");
+      router.push("/assistant");
     }}>
       <Clapperboard size={23} aria-hidden="true" className="text-accent" />
       <input aria-label="Describe the movie you want" placeholder="What do you feel like watching?" minLength={2} maxLength={600}
         value={prompt} onChange={e => setPrompt(e.target.value)} />
-      <Link href="/discover" className="finder-link" aria-label="Choose filters"><SlidersHorizontal size={17} /><span>Filters</span></Link>
+      <Link href="/discover" className="finder-link" aria-label="Filters"><SlidersHorizontal size={17} /><span>Filters</span></Link>
       <Link href="/roulette" className="finder-link" aria-label="Surprise me"><Dices size={19} /><span>Surprise me</span></Link>
-      <button className="btn btn-primary" disabled={prompt.trim().length === 1} aria-label="Find films"><span>Find films</span><ArrowRight size={18} /></button>
+      <button className="btn btn-primary" disabled={!ready || prompt.trim().length === 1} aria-label="Find films"><span>Find films</span><ArrowRight size={18} /></button>
     </form>
   );
 }
@@ -98,6 +115,11 @@ export function HomeView({ initial }: { initial: Home | null }) {
       <Spotlight />
       <div className="shell home-shelves" id="explore">
         <Finder />
+        <nav className="quick-routes" aria-label="Film shortcuts">
+          <Link href="/film-suggestions">Tonight’s shortlist <ArrowUpRight /></Link>
+          <Link href="/assistant?q=Comedies%20under%2090%20minutes">Short comedies <ArrowUpRight /></Link>
+          <Link href="/together">Pick together <ArrowUpRight /></Link>
+        </nav>
         {error ? <ErrorState message={error} onRetry={load} /> : data ?
           <Shelf title="Trending this week" movies={data.trending} /> :
           <section><h2 className="h-section mb-4">Trending this week</h2><CardSkeletons count={6} rail /></section>}
@@ -110,15 +132,21 @@ export function HomeView({ initial }: { initial: Home | null }) {
           <div className="mood-grid">
             {moodPicks.map(m => (
               <Link key={m.label} href={`/assistant?q=${encodeURIComponent(m.prompt)}`} className="mood-still">
-                <img src={img(m.image, "w780")!} alt="" loading="lazy" />
+                <img src={img(m.image, "w300")!} srcSet={`${img(m.image, "w300")} 300w, ${img(m.image, "w780")} 780w`} sizes="(max-width: 760px) 44vw, 16vw" alt="" loading="lazy" />
                 <span>{m.label}</span>
               </Link>
             ))}
           </div>
         </section>
-        <div className="mt-5 text-sm text-muted">
-          Prefer a shortlist? <Link className="text-accent-soft underline underline-offset-4" href="/film-suggestions">Five film suggestions for tonight</Link>
-        </div>
+        <section className="shortlists">
+          <p className="eyebrow">From the editor</p>
+          <h2 className="h-section">Three ways to pick tonight’s film</h2>
+          <div className="guide-links">
+            <Link href="/film-suggestions">Five picks for tonight <ArrowUpRight /></Link>
+            <Link href="/film-suggestions/hindi-comedies">Hindi comedies <ArrowUpRight /></Link>
+            <Link href="/film-suggestions/family-movies">Family movie night <ArrowUpRight /></Link>
+          </div>
+        </section>
         <Shelf title="Picked for you" movies={picks} />
         {ready && <Shelf title="From your watchlist" movies={library.watchlist.slice(0, 12)} more="/watchlist" />}
         {data && <Shelf title="Hidden gems" movies={data.hidden} more="/discover?preset=hidden" />}

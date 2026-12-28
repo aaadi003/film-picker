@@ -6,18 +6,20 @@ import { LANGUAGES, REGIONS } from "@/lib/constants";
 import type { Settings } from "@/lib/library";
 import { GenrePicker, MoodPicker, RatingSlider, toggle } from "./Pickers";
 import { useLibrary } from "./Providers";
+import { ActivityList, type Activity } from "./ActivityList";
 import { Spinner } from "./States";
 
 export function ProfileView() {
   const { library, user, ready, saveSettings, clearHistory, signOut } = useLibrary();
   const [form, setForm] = useState<Settings>(library.settings);
+  const [active, setActive] = useState<Activity | null>(null);
   const [saving, setSaving] = useState(false);
   useEffect(() => setForm(library.settings), [library.settings]);
   if (!ready) return <Spinner />;
   const set = (change: Partial<Settings>) => setForm({ ...form, ...change });
 
   const switches: [keyof Settings, string][] = [
-    ["noSpoilers", "No-spoiler mode: hide synopses and taglines (AI notes are always spoiler-free)"],
+    ["noSpoilers", "No-spoiler mode: hide synopses and taglines and AI notes"],
     ["avoidWatched", "Don't recommend movies I've watched"],
     ["avoidRejected", "Don't recommend movies I've rejected"],
     ["avoidRecent", "Don't repeat recent recommendations"],
@@ -31,14 +33,17 @@ export function ProfileView() {
         {user && <button type="button" className="btn btn-ghost" onClick={signOut}><LogOut className="size-4" />Log out</button>}
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {([["Watchlist", library.watchlist.length, "/watchlist"], ["Watched", library.watched.length, ""], ["Rated", Object.keys(library.ratings).length, ""], ["Rejected", library.rejected.length, ""]] as const).map(([label, count, href]) => (
-          <div key={label} className="panel p-4">
-            <p className="font-display text-3xl font-extrabold">{count}</p>
-            <p className="text-sm text-muted">{href ? <Link href={href} className="underline">{label}</Link> : label}</p>
-          </div>
+      <div className="profile-tabs mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Link href="/watchlist" className="panel p-4"><b>{library.watchlist.length}</b>Watchlist</Link>
+        {(["Watched", "Rated", "Rejected"] as const).map(kind => (
+          <button key={kind} type="button" className="panel p-4 text-left" aria-expanded={active === kind}
+            onClick={() => setActive(active === kind ? null : kind)}>
+            <b>{kind === "Watched" ? library.watched.length : kind === "Rated" ? Object.keys(library.ratings).length : library.rejected.length}</b>
+            {kind}
+          </button>
         ))}
       </div>
+      {active && <ActivityList key={active} kind={active} />}
 
       <form className="panel mt-6 space-y-7 p-5 sm:p-8" onSubmit={async (e) => { e.preventDefault(); setSaving(true); await saveSettings(form); setSaving(false); }}>
         <div className="grid gap-4 sm:grid-cols-2">

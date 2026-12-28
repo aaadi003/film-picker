@@ -34,7 +34,7 @@ export function Spotlight() {
       </div>
       <div className="shell feature-body">
         <div className="feature-copy" aria-live="polite" aria-atomic="true">
-          <p className="eyebrow">In the spotlight</p>
+          <p className="eyebrow">In the spotlight <span className="feature-number">{String(index + 1).padStart(2, "0")} / {String(features.length).padStart(2, "0")}</span></p>
           <h2 key={movie.id} className="animate-fade"><Link href={details}>{movie.title}</Link></h2>
           <div className="feature-meta">
             <span title="TMDB rating at selection"><Star size={16} fill="currentColor" />{movie.rating.toFixed(1)}</span>

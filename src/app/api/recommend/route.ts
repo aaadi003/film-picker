@@ -7,7 +7,7 @@ export const maxDuration = 60;
 export async function POST(request: Request) {
   try {
     rateLimit(request, "recommend", 30);
-    const { criteria, history } = await body(request, recommendSchema);
-    return Response.json(await recommend(criteria, history));
+    const { criteria, history, shown } = await body(request, recommendSchema);
+    return Response.json(await recommend(criteria, history, 12, shown));
   } catch (error) { return fail(error); }
 }

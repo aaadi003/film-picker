@@ -4,6 +4,8 @@ import { publicOrigin } from "./site";
 const pages = {
   "/": ["Film Picker – Movie Suggestions by Mood and Genre", "Get movie recommendations by mood, genre, language and runtime. Explore hidden gems, compare films and find where to stream your next pick."],
   "/film-suggestions": ["Five Film Suggestions for Tonight", "Pick a movie for a date night, a weekend epic or an evening with friends. Five spoiler-free recommendations sorted by runtime, with links to streaming options."],
+  "/film-suggestions/hindi-comedies": ["Three Hindi Comedies Under Two Hours", "Choose between Bheja Fry, Do Dooni Chaar and Kathal with spoiler-free picks, exact runtimes and regional streaming information."],
+  "/film-suggestions/family-movies": ["Four Family Movies for the Weekend", "Pick a family film in 85 to 104 minutes, with a guide to each film’s mood, the story and where to watch in your region."],
   "/discover": ["Movie Finder by Mood, Genre and Streaming Service", "Filter films by genre, mood, language, release year, rating and runtime. Pick a streaming service in your region to narrow the list."],
   "/assistant": ["AI Movie Recommendations", "Describe your ideal movie in a sentence. Get a shortlist with reasons for each match and refine it by mood, length or streaming service."],
   "/roulette": ["Random Movie Picker – Movie Roulette", "Choose a genre, language or minimum rating and spin for a random movie. Skip titles you've seen and save the winner to your watchlist."],

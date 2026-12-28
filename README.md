@@ -1,10 +1,12 @@
-# Film Picker
+# Film Picker 1.2
+
+Version 1.2 adds mobile comparison, editable viewing activity, private assistant handoff, synchronized guest saves and two new film guides. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` before release.
 
 **Stop Scrolling. Start Watching.** AI-powered movie discovery built with Next.js, TypeScript, Tailwind CSS, TMDB, Gemini and Supabase.
 
 ## Quick start
 
-Needs Node 20.9 or newer.
+Use a supported Node.js LTS release (22.13 or newer) for development and linting.
 
 ```bash
 npm install
@@ -76,7 +78,7 @@ No gradients, purple, pill-shaped buttons, emoji or symbol icons, em dashes, loo
 
 ## Limits to know before a public launch
 
-- Rate limiting is in memory, so each serverless instance counts separately. Set a quota and budget on the Gemini key, and use a shared store (for example Upstash) at scale.
+- API requests have per-instance limits. Free-text AI searches also use a shared regional counter on Vercel. Keep provider quotas in place because concurrent instances can update the same cached count.
 - There is no self-service account deletion; delete users from the Supabase dashboard.
 - TMDB requires attribution including its logo. The text is in the footer; the logo comes from themoviedb.org/about/logos-attribution. Commercial use needs a TMDB commercial licence.
 - Have the Privacy Policy and Terms reviewed; they are plain-language starting points.

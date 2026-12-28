@@ -36,21 +36,24 @@ export function MovieView({ id, initial }: { id: number; initial: MovieDetails |
   const [trailer, setTrailer] = useState(false);
   const [reveal, setReveal] = useState(false);
   const region = library.settings.region;
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => setAttempt(previous => previous + 1);
 
   const load = useCallback(() => {
     if (!ready) return;
     const controller = new AbortController();
     setError("");
     api<MovieDetails>(`/api/movies/${id}?region=${region}`, { signal: controller.signal })
-      .then(setMovie).catch((e) => { if (e.name !== "AbortError") setError(e.message); });
+      .then(data => { if (!controller.signal.aborted) setMovie(data); })
+      .catch((e) => { if (!controller.signal.aborted) setError(e.message); });
     return () => controller.abort();
   }, [id, region, ready]);
   useEffect(() => {
     if (initial && initial.region === region) { setMovie(initial); setError(""); return; }
     return load();
-  }, [initial, region, load]);
+  }, [initial, region, load, attempt]);
 
-  if (error) return <div className="shell py-16"><ErrorState message={error} onRetry={load} /></div>;
+  if (error && !movie) return <div className="shell py-16"><ErrorState message={error} onRetry={retry} /></div>;
   if (!movie || movie.id !== id) return <Spinner label="Loading movie" />;
 
   const share = async () => {
@@ -131,11 +134,13 @@ export function MovieView({ id, initial }: { id: number; initial: MovieDetails |
           <section className="panel p-6" aria-labelledby="watch-heading">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 id="watch-heading" className="font-display text-lg font-bold">Where to watch</h2>
-              <select className="field !w-auto" aria-label="Streaming region" value={region} onChange={(e) => saveSettings({ ...library.settings, region: e.target.value })}>
+              <select className="field !w-auto" disabled={!ready} aria-label="Streaming region" value={region} onChange={(e) => saveSettings({ ...library.settings, region: e.target.value })}>
                 {REGIONS.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
               </select>
             </div>
-            {hasProviders ? (
+            {error ? <ErrorState message={"Streaming options unavailable. " + error} onRetry={retry} />
+              : !ready || movie.region !== region ? <Spinner label="Checking streaming services" />
+              : hasProviders ? (
               <>
                 <Providers_ title="Stream" list={providers.stream} />
                 <Providers_ title="Rent" list={providers.rent} />
@@ -150,7 +155,7 @@ export function MovieView({ id, initial }: { id: number; initial: MovieDetails |
         {movie.cast.length > 0 && (
           <section className="mt-12">
             <h2 className="h-section">Cast</h2>
-            <ul className="rail">
+            <ul className="rail" tabIndex={0} aria-label="Cast">
               {movie.cast.map((p) => (
                 <li key={`${p.id}-${p.role}`} className="!basis-32">
                   {p.profilePath ? <img src={img(p.profilePath, "w185")!} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-lg object-cover" /> : <div className="grid aspect-[2/3] place-items-center rounded-lg bg-raised text-3xl text-accent-soft">{p.name[0]}</div>}

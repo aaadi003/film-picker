@@ -92,10 +92,11 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function Navbar() {
-  const path = usePathname();
+  const path = usePathname() || "/";
+  const home = path === "/" || path === "/index";
   const { user, library, guestPending, mergeGuest, dismissMerge } = useLibrary();
   const [searching, setSearching] = useState(false);
-  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const isActive = (href: string) => (href === "/" ? home : path.startsWith(href));
   useEffect(() => setSearching(false), [path]);
 
   useEffect(() => {
@@ -113,7 +114,7 @@ export function Navbar() {
     <>
       <header className="masthead sticky top-0 z-40">
         <div className="shell flex items-center justify-between gap-3">
-          <Link href="/" aria-label="Film Picker home"><Logo /></Link>
+          <Link href="/" aria-label="FilmPicker home"><Logo /></Link>
           <nav aria-label="Main" className="desktop-nav hidden lg:flex">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
@@ -123,7 +124,7 @@ export function Navbar() {
             ))}
           </nav>
           <div className="flex items-center gap-1 sm:gap-3">
-            <button type="button" className="search-launch" onClick={() => setSearching(true)} aria-label="Search movies" aria-keyshortcuts="/">
+            <button type="button" className="search-launch" onClick={() => setSearching(true)} aria-label="Search films" aria-keyshortcuts="/">
               <Search size={18} /><span>Search films</span><kbd>/</kbd>
             </button>
             <Link href="/roulette" aria-label="Movie Roulette" className="grid size-10 place-items-center lg:hidden"><Dices size={21} /></Link>

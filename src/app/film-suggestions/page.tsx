@@ -43,6 +43,10 @@ export default function Suggestions() {
           );
         })}
       </ol>
+      <nav aria-label="More film suggestions" className="guide-links border-y border-line py-4">
+        <Link href="/film-suggestions/hindi-comedies">Hindi comedies under two hours <ArrowRight /></Link>
+        <Link href="/film-suggestions/family-movies">Weekend family films <ArrowRight /></Link>
+      </nav>
       <div className="mt-5 flex flex-wrap gap-3">
         <Link className="btn btn-primary" href="/discover">Find more films <ArrowRight size={16}/></Link>
         <Link className="btn btn-ghost" href="/together">Pick a film together</Link>

@@ -23,11 +23,18 @@ export function CompareView() {
 
   useEffect(() => {
     window.history.replaceState(null, "", ids.length ? `/compare?ids=${ids.join(",")}` : "/compare");
-    for (const id of ids.filter((i) => !movies[i])) {
-      api<MovieDetails>(`/api/movies/${id}`).then((m) => setMovies((all) => ({ ...all, [id]: m })))
-        .catch((e) => { setError(e.message); setIds((list) => list.filter((x) => x !== id)); });
+    const controller = new AbortController();
+    for (const id of ids.filter(i => !movies[i])) {
+      api<MovieDetails>(`/api/movies/${id}`, { signal: controller.signal })
+        .then(m => { if (!controller.signal.aborted) setMovies(all => ({ ...all, [id]: m })); })
+        .catch(e => {
+          if (controller.signal.aborted) return;
+          setError(e.message);
+          setIds(list => list.filter(x => x !== id));
+        });
     }
-  }, [ids]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => controller.abort();
+  }, [ids]);
 
   useEffect(() => {
     const q = query.trim();
@@ -70,8 +77,10 @@ export function CompareView() {
       {!ids.length ? <EmptyState title="Nothing to compare yet">Search above to add your first film.</EmptyState>
         : loaded.length < ids.length ? <Spinner />
           : (
-            <div className="panel overflow-x-auto">
-              <table className="w-full table-fixed text-left text-sm" style={{ minWidth: `${8 + loaded.length * 11}rem` }}>
+            <div className="compare-wrap">
+              {loaded.length > 2 && <p className="mb-3 text-sm text-accent-soft lg:hidden">Swipe across to compare all {loaded.length} films →</p>}
+              <div className="panel compare-scroll" role="region" aria-label="Film comparison" tabIndex={0}>
+              <table className="w-full table-fixed text-left text-sm" style={{ "--films": loaded.length } as React.CSSProperties}>
                 <thead>
                   <tr>
                     <td className="w-32 p-3" />
@@ -79,7 +88,7 @@ export function CompareView() {
                       <th key={m.id} scope="col" className="p-3 align-top">
                         <div className="max-w-36"><Poster path={m.posterPath} title={m.title} /></div>
                         <Link href={`/movie/${m.id}`} className="mt-2 block font-display text-base font-bold hover:text-accent-soft">{m.title}</Link>
-                        <button type="button" className="chip mt-2 inline-flex items-center gap-1 !text-xs" onClick={() => setIds(ids.filter((i) => i !== m.id))}><X className="size-3" />Remove</button>
+                        <button type="button" aria-label={`Remove ${m.title}`} className="chip mt-2 inline-flex items-center gap-1 !text-xs" onClick={() => setIds(ids.filter((i) => i !== m.id))}><X className="size-3" />Remove</button>
                       </th>
                     ))}
                   </tr>
@@ -93,6 +102,7 @@ export function CompareView() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
     </div>

@@ -2,6 +2,7 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUp, Loader2, Trash2, X } from "lucide-react";
+import { chatKey, takePrompt } from "@/lib/chat";
 import { api } from "@/lib/client";
 import { historyFrom } from "@/lib/library";
 import type { Recommendation } from "@/lib/types";
@@ -15,15 +16,14 @@ import { useLibrary } from "./Providers";
 interface Message { id: number; from: "user" | "ai"; text: string; movies?: Recommendation[]; error?: boolean; retry?: string; filters?: Criteria }
 interface Session { messages: Message[]; criteria: Criteria | null; shown: number[] }
 
-const KEY = "filmpicker:chat";
 const MAX_MESSAGES = 30;
 const empty: Session = { messages: [], criteria: null, shown: [] };
 
-async function rerun(criteria: Criteria, history: ReturnType<typeof historyFrom>) {
+async function rerun(criteria: Criteria, history: ReturnType<typeof historyFrom>, shown: number[]) {
   const data = await api<{ movies: Recommendation[]; relaxed: string[] }>("/api/recommend", {
-    body: { criteria, history },
+    body: { criteria, history, shown },
   });
-  const reply = !data.movies.length ? "No more matches. Try removing another filter."
+  const reply = !data.movies.length ? "No new matches left. Remove a filter or start a new chat."
     : data.relaxed.length ? "I widened the search on " + data.relaxed.join(", ") + "."
     : "Here are the matches for your updated filters.";
   return { movies: data.movies, reply, criteria };
@@ -46,6 +46,14 @@ function activeFilters(c: Criteria): [string, Partial<Criteria>][] {
 }
 
 export function AssistantView() {
+  const { user, ready } = useLibrary();
+  const owner = user?.id ?? "guest";
+  if (!ready) return <p className="shell py-10" role="status">Loading your assistant…</p>;
+  return <Conversation key={owner} owner={owner} />;
+}
+
+function Conversation({ owner }: { owner: string }) {
+  const key = chatKey(owner);
   const params = useSearchParams();
   const { library, ready, remember, saveSettings } = useLibrary();
   const [session, setSession] = useState<Session>(empty);
@@ -62,21 +70,24 @@ export function AssistantView() {
   const update = useCallback((next: Session) => {
     sessionRef.current = next;
     setSession(next);
-    try { sessionStorage.setItem(KEY, JSON.stringify(next)); } catch {}
-  }, []);
+    try { if (next.messages.length) sessionStorage.setItem(key, JSON.stringify(next));
+      else sessionStorage.removeItem(key); } catch {}
+  }, [key]);
+
+  useEffect(() => () => { generation.current++; }, []);
 
   useEffect(() => {
     if (!ready || loaded) return;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
-      if (saved?.messages) {
+      const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+      if (Array.isArray(saved?.messages) && Array.isArray(saved.shown)) {
         sessionRef.current = saved;
         setSession(saved);
         if (saved.criteria?.streaming?.region === library.settings.region) setService(saved.criteria.streaming.id);
       }
     } catch {}
     setLoaded(true);
-  }, [ready, loaded, library.settings.region]);
+  }, [ready, loaded, library.settings.region, key]);
 
   const send = useCallback(async (raw: string, filters?: Criteria, serviceId = service) => {
     const message = raw.trim().slice(0, 600);
@@ -90,16 +101,16 @@ export function AssistantView() {
       const history = historyFrom(library);
       const streaming = serviceId ? { id: serviceId, region: library.settings.region } : undefined;
       const data = filters
-        ? await rerun({ ...filters, streaming }, { ...history, recent: [...history.recent, ...before.shown].slice(-500) })
+        ? await rerun({ ...filters, streaming }, history, before.shown.slice(-500))
         : await api<{ reply: string; movies: Recommendation[]; criteria: Criteria | null }>("/api/ai", {
-          body: { message, context, streaming, previous: before.criteria, shown: before.shown.slice(-100), history },
+          body: { message, context, streaming, previous: before.criteria, shown: before.shown.slice(-500), history },
         });
       if (run !== generation.current) return;
       const ids = data.movies.map((m) => m.id);
       const now = sessionRef.current;
       update({
         messages: [...now.messages, { id: Date.now() + 1, from: "ai" as const, text: data.reply, movies: data.movies }].slice(-MAX_MESSAGES),
-        criteria: data.criteria, shown: [...now.shown, ...ids].slice(-100),
+        criteria: data.criteria, shown: [...new Set([...now.shown, ...ids])].slice(-500),
       });
       remember(ids, "ai");
     } catch (e) {
@@ -113,12 +124,14 @@ export function AssistantView() {
 
   // A prompt handed over from the home page runs once.
   useEffect(() => {
-    const q = params.get("q");
-    if (!q || !loaded || !ready || asked.current === q) return;
+    if (!loaded || !ready) return;
+    const typed = takePrompt(owner);
+    const q = typed || params.get("q");
+    if (!q || (!typed && asked.current === q)) return;
     asked.current = q;
-    window.history.replaceState(null, "", "/assistant");
+    if (params.has("q")) window.history.replaceState(null, "", "/assistant");
     void send(q);
-  }, [params, loaded, ready, send]);
+  }, [params, loaded, ready, send, owner]);
 
   // Anchor at the first result of the latest turn, not the last card.
   const last = session.messages.at(-1);
@@ -177,7 +190,7 @@ export function AssistantView() {
         </section>
       ) : (
         <>
-          <div className="mt-6 min-h-[46vh] space-y-5" role="log" aria-live="polite">
+          <div className="chat-log mt-6 min-h-[46vh] space-y-5" role="log" aria-live="polite">
             {session.messages.map(m => (
               <div key={m.id} ref={m === last ? latest : undefined} className={`animate-fade ${m.from === "user" ? "flex justify-end" : ""}`}>
                 <p className={`inline-block max-w-[95%] text-sm leading-relaxed wrap-anywhere ${m.from === "user" ? "rounded-lg bg-raised px-5 py-3 font-medium" : m.error ? "text-amber-300" : "text-muted"}`}>{m.text}</p>

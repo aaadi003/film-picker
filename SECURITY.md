@@ -17,12 +17,12 @@ Your API keys and the behaviour of every endpoint were left as they were.
 | CORS | No CORS headers are sent, so browsers refuse cross-site reads. Cross-site POST and GET requests are also refused by the server (see below). |
 | Debug mode | `devIndicators` is off, `poweredByHeader` is off, production source maps are off, and nothing logs keys. Error responses never include stack traces. |
 | Exposed files | `public/` holds only icons. `.env*` files, keys and certificates are ignored by git. |
-| Dependencies | Only seven runtime dependencies. Their versions could not be audited or updated in the offline build sandbox; see "What you must do", step 7. |
+| Dependencies | Version 1.2 uses Zod 4.6.7 or later. Repeat `npm audit` and review the lockfile before each release. |
 
 ## Changes made
 
 1. **Security headers** (`next.config.ts`): Content Security Policy, HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy` for `/api`. The policy allows only this site, TMDB images, your Supabase project and the YouTube privacy player. `unsafe-eval` is added only for `npm run dev`.
-2. **Rate limiting** (`src/lib/http.ts`): every API route now has a per-address limit, including the read-only ones that spend your TMDB quota. The AI route also has a cap across all visitors (300 per hour per server instance) to protect the Gemini quota. The old limiter cleared everything when full; it now drops only the oldest entries.
+2. **Rate limiting** uses per-address counters and a rolling per-instance guard for free-text AI searches. On Vercel, `src/lib/aiBudget.ts` also tracks requests per region and hour through Runtime Cache. Only the count is shared.
 3. **Same-origin check**: a request whose `Origin` is another website is refused with 403.
 4. **Request limits**: JSON bodies must be `application/json` and at most 260,000 bytes to accommodate two lists of up to 10,000 movie IDs, checked before and while reading.
 5. **Login form** (`AuthView.tsx`): email trimmed and lowercased, password length 10 to 72 for new passwords, a 30 second pause after 5 failed logins, input length limits.
@@ -30,7 +30,7 @@ Your API keys and the behaviour of every endpoint were left as they were.
 7. **TMDB data**: provider links must be `https://www.themoviedb.org/...`; image paths must be plain file names.
 8. **Database** (`supabase/migrations/0002_security_hardening.sql`): size limits on text and arrays, a cap on rows per user, trigger functions no longer callable through the API, and new tables not exposed to signed-out visitors by default.
 9. **`.gitignore`**: now ignores every `.env.*` file except `.env.example`, plus keys and certificates.
-10. **Tests**: 5 new unit tests (23 in total) cover the origin check, body limits, rate limits and link validation.
+10. **Tests** cover origin checks, body limits, history, private prompts, invitations and link validation.
 
 ## What you must do yourself
 
@@ -42,7 +42,7 @@ These cannot be done from the project files.
 4. **Rotate keys that appeared in screenshots.** Your TMDB token, Gemini key and Supabase key were visible in photos shared during setup. Create new ones (TMDB settings, Google AI Studio, Supabase project settings), replace them in `.env.local` and in Vercel, and delete the old ones.
 5. **Put keys only in Vercel's Environment Variables**, never in code, chat, screenshots or git. Do not add `NEXT_PUBLIC_` to the TMDB or Gemini names.
 6. **Set a quota on the Gemini key** in Google AI Studio or Cloud Console. The in-app limiter counts per server instance only.
-7. **Update dependencies.** The sandbox used for this work had no internet, so nothing could be updated here. On your computer run `npm audit`, then `npm install next@latest` when the security release announced for 15 December 2026 is out, then `npm audit` again and `npm run build`. Commit `package-lock.json`.
+7. **Update dependencies.** Review `npm audit`, upgrade affected packages and run the full test suite before publishing the updated lockfile.
 8. **Check git history for leaked secrets.** The zip contains no git history, so this needs your own repository. In the project folder:
    ```
    git log --all --oneline
@@ -51,11 +51,11 @@ These cannot be done from the project files.
    git log --all -p -S "sb_publishable_" -S "AIza"
    ```
    For a thorough scan install gitleaks (`winget install gitleaks`) and run `gitleaks detect`. If anything real shows up, rotate that key (step 4); deleting the file later does not remove it from history.
-9. **Test the headers once.** Run `npm run dev`, open the site and the browser console (F12). Any line starting "Refused to load" names a source to add to the policy in `next.config.ts`. This was not possible to run here, because Next.js could not be installed in the build sandbox.
+9. **Test the headers.** Review browser console errors in the production build. Only allow trusted resources needed by the application.
 
 ## Known limits
 
-- The rate limiter keeps its counters in memory. On Vercel each server instance counts separately. For a hard guarantee use a shared store such as Upstash.
+- Runtime Cache can evict entries and does not provide atomic increments across servers. Set a provider quota or use a shared atomic counter to enforce a strict global ceiling.
 - The Content Security Policy keeps `'unsafe-inline'` for scripts because Next.js writes small inline scripts. A stricter nonce-based policy needs middleware and testing on a real build.
 - Anyone can create an account. Add a CAPTCHA in Supabase (Authentication, Attack Protection) if bots become a problem.
 - The legal pages are templates and need review by a qualified person before launch.

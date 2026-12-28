@@ -8,7 +8,7 @@ import { useLibrary } from "./Providers";
 import { CardSkeletons, EmptyState } from "./States";
 
 export function WatchlistView() {
-  const { library, user, ready } = useLibrary();
+  const { library, user, ready, temporary } = useLibrary();
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState(0);
   const [sort, setSort] = useState<SortKey>("added");
@@ -18,7 +18,7 @@ export function WatchlistView() {
     <div className="shell py-10">
       <h1 className="h-page">My Watchlist</h1>
       <p className="mt-2 text-muted">
-        {library.watchlist.length} saved. {user ? "Synced to your account." : <>Stored in this browser. <Link href="/login" className="text-accent-soft underline">Log in</Link> to keep it across devices.</>}
+        {library.watchlist.length} saved. {temporary ? "Temporary list. Retry saving before leaving." : user ? "Synced to your account." : <>Stored in this browser. <Link href="/login" className="text-accent-soft underline">Log in</Link> to keep it across devices.</>}
       </p>
       {!ready ? <div className="mt-8"><CardSkeletons count={6} /></div> : !library.watchlist.length ? (
         <div className="mt-8"><EmptyState title="Nothing saved yet">Tap the bookmark on any movie. <br /><Link href="/discover" className="btn btn-primary mt-4">Discover movies</Link></EmptyState></div>

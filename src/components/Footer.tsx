@@ -1,3 +1,4 @@
+import { version } from "../../package.json";
 import Link from "next/link";
 import { Logo } from "./Logo";
 
@@ -26,7 +27,7 @@ export function Footer() {
       <div className="shell mt-10 border-t border-white/10 pt-6 text-xs text-muted">
         <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer" className="mb-3 inline-block"><img src="/tmdb-logo.svg" alt="TMDB" height={14} className="h-3.5 w-auto" /></a>
         <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Movie data and images are provided by <a className="underline" href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">The Movie Database (TMDB)</a>. Streaming availability data is provided by JustWatch.</p>
-        <p className="mt-2">© {new Date().getFullYear()} Film Picker.</p>
+        <p className="mt-2">© {new Date().getFullYear()} Film Picker <span className="ml-1">v{version}</span></p>
       </div>
     </footer>
   );

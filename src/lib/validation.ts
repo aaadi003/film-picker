@@ -13,7 +13,7 @@ export const historySchema = z.object({
   avoidWatched: z.boolean().default(true),
   avoidRejected: z.boolean().default(true),
   avoidRecent: z.boolean().default(true),
-}).default({});
+}).prefault({});
 export type History = z.infer<typeof historySchema>;
 
 const streamingSchema = z.object({
@@ -32,7 +32,7 @@ export const criteriaSchema = z.object({
   runtimeMin: z.number().int().min(1).max(600).nullable().default(null),
   runtimeMax: z.number().int().min(1).max(600).nullable().default(null),
   streaming: streamingSchema,
-  includeAdult: z.boolean().default(false),
+  includeAdult: z.literal(false).default(false),
   popularity: z.enum(["any", "popular", "hidden", "new", "toprated"]).default("any"),
   keywords: z.array(z.string().trim().min(1).max(60)).max(8).default([]),
   excludeKeywords: z.array(z.string().trim().min(1).max(60)).max(8).default([]),
@@ -44,7 +44,7 @@ export const criteriaSchema = z.object({
 });
 export type Criteria = z.infer<typeof criteriaSchema>;
 
-export const recommendSchema = z.object({ criteria: criteriaSchema, history: historySchema });
+export const recommendSchema = z.object({ criteria: criteriaSchema, history: historySchema, shown: ids });
 
 export const rouletteSchema = z.object({
   genres: genreList,

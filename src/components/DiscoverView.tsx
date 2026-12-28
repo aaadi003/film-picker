@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Users } from "lucide-react";
 import { GENRE_NAMES, LANGUAGES, PERIODS, RUNTIMES, periodToYears, type PeriodKey, type RuntimeKey } from "@/lib/constants";
@@ -54,6 +54,12 @@ function Browse({ genre, sort }: { genre: number | null; sort: Sort }) {
 
 export function DiscoverView() {
   const params = useSearchParams();
+  return <DiscoverForm key={params.toString()} />;
+}
+
+function DiscoverForm() {
+  const router = useRouter();
+  const params = useSearchParams();
   const genreParam = Number(params.get("genre")) || null;
   const preset = (params.get("preset") ?? "") as Sort;
   const browsing = genreParam !== null || Object.hasOwn(SORTS, preset);
@@ -69,7 +75,6 @@ export function DiscoverView() {
   const [runtime, setRuntime] = useState<RuntimeKey>("any");
   const [popularity, setPopularity] = useState<Sort>("any");
   const [service, setService] = useState(0);
-  const [adult, setAdult] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -81,10 +86,10 @@ export function DiscoverView() {
   useEffect(() => {
     if (!ready || prefilled.current) return;
     prefilled.current = true;
-    if (browsing) return;
+    if (browsing || params.has("clear")) return;
     const s = library.settings;
     setGenres(s.favoriteGenres); setMoods(s.favoriteMoods); setLanguages(s.preferredLanguages); setMinRating(s.minimumRating);
-  }, [ready, browsing, library.settings]);
+  }, [ready, browsing, library.settings, params]);
 
   const submit = async () => {
     setError("");
@@ -95,7 +100,7 @@ export function DiscoverView() {
     const criteria: Partial<Criteria> = {
       streaming: service ? { id: service, region: library.settings.region } : undefined,
       genres, moods, languages, yearFrom: years.from, yearTo: years.to, minRating,
-      runtimeMin: RUNTIMES[runtime].min, runtimeMax: RUNTIMES[runtime].max, popularity, includeAdult: adult,
+      runtimeMin: RUNTIMES[runtime].min, runtimeMax: RUNTIMES[runtime].max, popularity,
     };
     setLoading(true); setResult(null);
     setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth" }), 50);
@@ -107,12 +112,13 @@ export function DiscoverView() {
     finally { setLoading(false); }
   };
 
-  const reset = () => { setService(0); setGenres([]); setMoods([]); setLanguages([]); setPeriod("any"); setFrom(""); setTo(""); setMinRating(0); setRuntime("any"); setPopularity("any"); setAdult(false); setResult(null); setError(""); };
+  const reset = () => { if (browsing) { router.push("/discover?clear=1"); return; } setService(0); setGenres([]); setMoods([]); setLanguages([]); setPeriod("any"); setFrom(""); setTo(""); setMinRating(0); setRuntime("any"); setPopularity("any"); setResult(null); setError(""); };
 
   return (
     <div className="shell py-10">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
+          <p className="eyebrow mb-3">Movie finder</p>
           <h1 className="h-page">Discover</h1>
           <p className="mt-2 text-muted">Start with a mood or genre. Narrow the list as much as you like.</p>
         </div>
@@ -128,12 +134,14 @@ export function DiscoverView() {
           <MoodPicker value={moods} onChange={setMoods} />
           <p className="mt-2 text-xs text-muted">Each mood searches a mix of genres and themes.</p>
         </div>
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <details className="advanced-filters" open={Boolean(languages.length || minRating || preset)}>
+          <summary>More filters <span>Language, runtime, streaming and more</span></summary>
+        <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <label className="label" htmlFor="language">Language</label>
             <LanguageSelect id="language" value="" placeholder={languages.length ? "Add another language" : "Any language"} onChange={(v) => v && !languages.includes(v) && languages.length < 6 && setLanguages([...languages, v])} />
             <div className="mt-2 flex flex-wrap gap-2">
-              {languages.map((l) => <button type="button" key={l} className="chip !text-xs" aria-pressed="true" aria-label={`Remove language ${l}`} onClick={() => setLanguages(toggle(languages, l))}>{LANGUAGES.find(([c]) => c === l)?.[1] ?? l.toUpperCase()} (remove)</button>)}
+              {languages.map((l) => <button type="button" key={l} className="chip !text-xs" aria-pressed="true" onClick={() => setLanguages(toggle(languages, l))}>{LANGUAGES.find(([c]) => c === l)?.[1] ?? l.toUpperCase()} (remove)</button>)}
             </div>
           </div>
           <div>
@@ -166,14 +174,11 @@ export function DiscoverView() {
               {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </div>
-          <label className="flex items-center gap-3 self-end pb-3 text-sm">
-            <input type="checkbox" className="size-5 accent-accent" checked={adult} onChange={(e) => setAdult(e.target.checked)} />
-            Include adult (18+) titles
-          </label>
         </div>
-        <div className="flex flex-wrap gap-3">
+        </details>
+        <div className="discover-actions flex flex-wrap gap-3">
           <button className="btn btn-primary !px-8 text-base" disabled={loading || !ready}>{loading ? "Finding…" : "Find films"}</button>
-          <button type="button" className="btn btn-ghost" onClick={reset}>Reset filters</button>
+          <button type="button" className="btn btn-ghost" disabled={loading} onClick={reset}>Reset filters</button>
         </div>
       </form>
 

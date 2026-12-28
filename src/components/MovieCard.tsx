@@ -90,11 +90,11 @@ export function MovieCard({ movie }: { movie: Movie | SavedMovie }) {
   return (
     <article className="movie-tile group relative min-w-0">
       <div className="relative">
-        <Link href={href} aria-label={`View details for ${movie.title}`} className="block rounded-lg">
+        <Link href={href} className="block rounded-lg">
           <Poster path={movie.posterPath} title={movie.title} />
         </Link>
         <div className="absolute right-2 top-2"><WatchlistButton movie={movie} /></div>
-        <button className="preview-trigger" aria-label={`Preview ${movie.title}`} onClick={() => setPreview(true)}>
+        <button className="preview-trigger" aria-label={`Quick look at ${movie.title}`} onClick={() => setPreview(true)}>
           <Play size={14} fill="currentColor" /><span>Quick look</span>
         </button>
       </div>
@@ -116,7 +116,7 @@ export function RecommendationCard({ movie }: { movie: Recommendation }) {
   const watched = library.watched.includes(movie.id);
   return (
     <article className={`match-card panel group flex gap-4 p-3 sm:p-4 ${rejected ? "opacity-45" : ""}`}>
-      <Link href={`/movie/${movie.id}`} className="w-24 shrink-0 sm:w-32" aria-label={`View details for ${movie.title}`}>
+      <Link href={`/movie/${movie.id}`} className="w-24 shrink-0 sm:w-32">
         <Poster path={movie.posterPath} title={movie.title} />
       </Link>
       <div className="min-w-0 flex-1">

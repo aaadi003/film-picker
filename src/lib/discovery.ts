@@ -162,13 +162,18 @@ export interface DiscoveryResult {
   hiddenByHistory: number;
 }
 
-export async function recommend(criteria: Criteria, history: History, limit = 12): Promise<DiscoveryResult> {
+export function unseenInChat<T extends { id: number }>(items: T[], shown: number[]) {
+  const seen = new Set(shown);
+  return items.filter(item => !seen.has(item.id));
+}
+
+export async function recommend(criteria: Criteria, history: History, limit = 12, shown: number[] = []): Promise<DiscoveryResult> {
   let c = criteria;
   const relaxed: string[] = [];
   let step = 0;
   for (;;) {
     const { pool, missingTitles } = await gather(c);
-    const filtered = pool.filter((m) => passes(m, c));
+    const filtered = unseenInChat(pool, shown).filter((m) => passes(m, c));
     let fresh = applyHistory(filtered, history);
     // "Recently shown" is a soft preference: bring those back before giving up.
     if (!fresh.length && filtered.length && history.avoidRecent) fresh = applyHistory(filtered, { ...history, avoidRecent: false });
