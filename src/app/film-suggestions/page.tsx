@@ -28,7 +28,7 @@ export default function Suggestions() {
           return (
             <li key={id} className="grid gap-5 py-7 sm:grid-cols-[35%_1fr]">
               <Link href={href} aria-label={"View " + film.title}>
-                <img src={img(film.backdrop, "w780")!} width={780} height={439} className="aspect-video w-full rounded-lg object-cover" alt="" />
+                <img loading="lazy" src={img(film.backdrop, "w780")!} width={780} height={439} className="aspect-video w-full rounded-lg object-cover" alt="" />
               </Link>
               <div>
                 <p className="text-sm font-semibold text-accent-soft">{occasion}</p>
@@ -44,8 +44,8 @@ export default function Suggestions() {
         })}
       </ol>
       <nav aria-label="More film suggestions" className="guide-links border-y border-line py-4">
-        <Link href="/film-suggestions/hindi-comedies">Hindi comedies under two hours <ArrowRight /></Link>
-        <Link href="/film-suggestions/family-movies">Weekend family films <ArrowRight /></Link>
+        <Link prefetch={false} href="/film-suggestions/hindi-comedies">Hindi comedies under two hours <ArrowRight /></Link>
+        <Link prefetch={false} href="/film-suggestions/family-movies">Weekend family films <ArrowRight /></Link>
       </nav>
       <div className="mt-5 flex flex-wrap gap-3">
         <Link className="btn btn-primary" href="/discover">Find more films <ArrowRight size={16}/></Link>

@@ -116,7 +116,7 @@ export function HomeView({ initial }: { initial: Home | null }) {
       <div className="shell home-shelves" id="explore">
         <Finder />
         <nav className="quick-routes" aria-label="Film shortcuts">
-          <Link href="/film-suggestions">Tonight’s shortlist <ArrowUpRight /></Link>
+          <Link prefetch={false} href="/film-suggestions">Tonight’s shortlist <ArrowUpRight /></Link>
           <Link href="/assistant?q=Comedies%20under%2090%20minutes">Short comedies <ArrowUpRight /></Link>
           <Link href="/together">Pick together <ArrowUpRight /></Link>
         </nav>
@@ -142,9 +142,9 @@ export function HomeView({ initial }: { initial: Home | null }) {
           <p className="eyebrow">From the editor</p>
           <h2 className="h-section">Three ways to pick tonight’s film</h2>
           <div className="guide-links">
-            <Link href="/film-suggestions">Five picks for tonight <ArrowUpRight /></Link>
-            <Link href="/film-suggestions/hindi-comedies">Hindi comedies <ArrowUpRight /></Link>
-            <Link href="/film-suggestions/family-movies">Family movie night <ArrowUpRight /></Link>
+            <Link prefetch={false} href="/film-suggestions">Five picks for tonight <ArrowUpRight /></Link>
+            <Link prefetch={false} href="/film-suggestions/hindi-comedies">Hindi comedies <ArrowUpRight /></Link>
+            <Link prefetch={false} href="/film-suggestions/family-movies">Family movie night <ArrowUpRight /></Link>
           </div>
         </section>
         <Shelf title="Picked for you" movies={picks} />

@@ -14,7 +14,10 @@ export function Poster({ path, title, size = "w342", className = "" }: { path: s
   return (
     <div className={`relative aspect-[2/3] overflow-hidden rounded-lg bg-raised ${className}`}>
       {src && failed !== src
-        ? <img src={src} onError={() => setFailed(src)} alt={`${title} poster`} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
+        ? <img src={src}
+            srcSet={size === "w342" ? `${img(path, "w185")} 185w, ${src} 342w` : undefined}
+            sizes={size === "w342" ? "auto, (max-width: 420px) 43vw, 220px" : undefined}
+            onError={() => setFailed(src)} alt={`${title} poster`} loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-[1.03]" />
         : <div className="grid size-full place-items-center p-3 text-center text-sm text-accent-soft">{title}<br />No poster</div>}
     </div>
   );

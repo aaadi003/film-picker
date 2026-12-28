@@ -48,7 +48,16 @@ function activeFilters(c: Criteria): [string, Partial<Criteria>][] {
 export function AssistantView() {
   const { user, ready } = useLibrary();
   const owner = user?.id ?? "guest";
-  if (!ready) return <p className="shell py-10" role="status">Loading your assistant…</p>;
+  if (!ready) return (
+    <div className="shell chat-page py-8">
+      <h1 className="eyebrow">AI Assistant</h1>
+      <section className="chat-intro">
+        <h2>What’s the mood?</h2>
+        <p className="mt-4 text-muted">Get film suggestions by mood, genre, language or runtime. Choose a streaming service to narrow your list.</p>
+        <p className="mt-6 text-sm text-muted" role="status">Loading your assistant…</p>
+      </section>
+    </div>
+  );
   return <Conversation key={owner} owner={owner} />;
 }
 
