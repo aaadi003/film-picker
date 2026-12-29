@@ -140,7 +140,7 @@ function Finder() {
   const [prompt, setPrompt] = useState("");
   return (
     <div className="hero-intro">
-      <h1>What to watch <em>tonight?</em></h1>
+      <h1><span>What to watch</span> <em>tonight?</em></h1>
       <form className="finder" onSubmit={e => {
         e.preventDefault();
         const q = prompt.trim();

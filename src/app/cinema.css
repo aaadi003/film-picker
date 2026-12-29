@@ -267,6 +267,9 @@ main > .shell:not(.home-shelves, .home-hero) { max-width: 86rem; }
   font:400 clamp(1.65rem,8.6vw,3.8rem)/1.1 var(--font-poster),Impact,sans-serif;
   text-transform:uppercase; letter-spacing:-.016em; color:#fffdf7;
 }
+/* Anton's selection extends beyond its line height. Keep each highlight on its own line. */
+.hero-intro h1, .hero-intro h1 > * { overflow-y:clip; }
+.hero-intro h1 > * { display:inline-block; vertical-align:top; }
 .hero-intro em { font-style:normal; color:var(--color-accent); }
 .finder { display:flex; align-items:center; gap:6px; border:1px solid #6a6d74; border-radius:10px; background:#181a1f; padding:5px; margin-top:18px; }
 .finder:focus-within { border-color:var(--color-accent); }
@@ -320,7 +323,7 @@ main > .shell:not(.home-shelves, .home-hero) { max-width: 86rem; }
 @media(min-width:801px) {
   .home-hero { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap:clamp(24px,4.6vw,78px); margin-top:32px; }
   .hero-intro h1 { font-size:clamp(3rem,5.78vw,6.3rem); line-height:1.08; }
-  .hero-intro em { display:block; }
+  .hero-intro h1 > * { display:block; }
   .finder { margin-top:28px; padding:7px; }
   .finder-links { gap:0 clamp(12px,1.7vw,28px); }
   .feature-body { min-height:clamp(360px,30vw,500px); padding:clamp(18px,2vw,32px); }
