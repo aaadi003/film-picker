@@ -116,7 +116,7 @@ export function Navbar() {
         <div className="shell flex items-center justify-between gap-3">
           <Link href="/" aria-label="FilmPicker home"><Logo /></Link>
           <nav aria-label="Main" className="desktop-nav hidden lg:flex">
-            {NAV.map((n) => (
+            {NAV.filter(n => !home || n.href !== "/roulette").map((n) => (
               <Link key={n.href} href={n.href} aria-current={isActive(n.href) ? "page" : undefined}>
                 {n.label}
                 {n.href === "/watchlist" && !!library.watchlist.length && <span className="text-accent"> {library.watchlist.length}</span>}
@@ -127,9 +127,9 @@ export function Navbar() {
             <button type="button" className="search-launch" onClick={() => setSearching(true)} aria-label="Search films" aria-keyshortcuts="/">
               <Search size={18} /><span>Search films</span><kbd>/</kbd>
             </button>
-            <Link href="/roulette" aria-label="Movie Roulette" className="grid size-10 place-items-center lg:hidden"><Dices size={21} /></Link>
+            {!home && <Link href="/roulette" aria-label="Movie Roulette" className="grid size-10 place-items-center lg:hidden"><Dices size={21} /></Link>}
             <Link href="/profile" className="hidden size-10 place-items-center text-white/80 hover:text-white lg:grid" aria-label="Your profile"><User size={21} /></Link>
-            {!user && <Link href="/login" className="btn btn-primary login-link">Log in</Link>}
+            {!user && <Link href="/login" className="btn btn-ghost login-link">Log in</Link>}
           </div>
         </div>
       </header>

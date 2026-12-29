@@ -2,7 +2,6 @@
 import { GENRES, MOOD_KEYS, genreIdByName, GENRE_NAMES, LANGUAGES, MOODS, type MoodKey } from "./constants";
 import { ApiError } from "./tmdb";
 import { aiOutputSchema, criteriaSchema, type AiOutput, type Criteria } from "./validation";
-import type { Recommendation } from "./types";
 
 const strings = { type: "array", items: { type: "string" } };
 const nullableNumber = { type: ["number", "null"] };
@@ -142,37 +141,4 @@ export function summarise(c: Criteria): string {
   const not = [...c.excludeGenres.map((g) => GENRE_NAMES[g]), ...c.excludeKeywords];
   if (not.length) bits.push(`without ${not.join(", ")}`);
   return bits.join(" · ") || "popular, well-rated films";
-}
-
-/** Rejects notes that quote figures the record doesn't support. */
-export function safeNote(note: string, movie: Recommendation): boolean {
-  if (!note || note.length > 260) return false;
-  if (/\d(\.\d)?\s*\/\s*10|rated\s+\d/i.test(note)) return false;
-  const years = note.match(/\b(19|20)\d{2}\b/g) ?? [];
-  return years.every((y) => movie.releaseDate?.startsWith(y));
-}
-
-export async function addNotes(request: string, movies: Recommendation[]): Promise<Recommendation[]> {
-  if (!movies.length) return movies;
-  const top = movies.slice(0, 8);
-  const schema = {
-    type: "object",
-    properties: { notes: { type: "array", items: { type: "object", properties: { id: { type: "integer" }, note: { type: "string" } }, required: ["id", "note"] } } },
-    required: ["notes"],
-  };
-  const system = `For each film write one sentence (max 30 words) on why it may fit the request.
-Use ONLY the supplied fields. Do not mention actors, directors, awards, ratings or years. If the fit is weak, say what does match.
-Never reveal or hint at plot twists, endings or later events.`;
-  try {
-    const data = (await generateJson(system, JSON.stringify({
-      request,
-      films: top.map((m) => ({ id: m.id, title: m.title, genres: m.genreIds.map((g) => GENRE_NAMES[g]), overview: m.overview.slice(0, 350), verified: m.reasons })),
-    }), schema, true)) as { notes?: { id: number; note: string }[] };
-    return movies.map((m) => {
-      const note = data.notes?.find((n) => n.id === m.id)?.note?.trim();
-      return note && safeNote(note, m) ? { ...m, aiNote: note } : m;
-    });
-  } catch {
-    return movies; // Notes are a bonus; verified reasons are still shown.
-  }
 }

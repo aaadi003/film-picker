@@ -103,7 +103,7 @@ function DiscoverForm() {
       runtimeMin: RUNTIMES[runtime].min, runtimeMax: RUNTIMES[runtime].max, popularity,
     };
     setLoading(true); setResult(null);
-    setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth" }), 50);
+    setTimeout(() => results.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }), 50);
     try {
       const data = await api<Result>("/api/recommend", { body: { criteria, history: historyFrom(library) } });
       setResult(data);
@@ -127,7 +127,7 @@ function DiscoverForm() {
 
       {browsing && <Browse genre={genreParam} sort={Object.hasOwn(SORTS, preset) ? preset : "any"} />}
 
-      <form className="discover-form panel space-y-7 p-5 sm:p-8" onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label="Movie preferences">
+      <form id="filters" className="discover-form panel space-y-7 p-5 sm:p-8" onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label="Movie preferences">
         {browsing && <h2 className="h-section">Narrow it down</h2>}
         <GenrePicker value={genres} onChange={setGenres} />
         <div>

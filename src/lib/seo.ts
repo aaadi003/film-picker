@@ -27,7 +27,7 @@ export function pageMeta(path: keyof typeof pages): Metadata {
 export function socialMeta(path: string, title: string, description: string, image?: string | null): Metadata {
   const url = new URL(path, publicOrigin()).href;
   const preview = image || publicOrigin() + "/share.png";
-  const alt = image ? title : "Film Picker – Less scrolling. More watching.";
+  const alt = image ? title : "Film Picker – Pick your mood. Get a film.";
   return {
     title: { absolute: title },
     description,

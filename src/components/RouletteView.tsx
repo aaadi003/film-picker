@@ -10,6 +10,8 @@ import { GenrePicker, LanguageSelect, RatingSlider } from "./Pickers";
 import { useLibrary } from "./Providers";
 import { ErrorState } from "./States";
 
+type Pick = Movie & { reason: string };
+
 export function RouletteView() {
   const { library, remember, ready } = useLibrary();
   const [genres, setGenres] = useState<number[]>([]);
@@ -19,7 +21,7 @@ export function RouletteView() {
   const [sound, setSound] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
   const [frame, setFrame] = useState<Movie | null>(null);
-  const [movie, setMovie] = useState<Movie | null>(null);
+  const [movie, setMovie] = useState<Pick | null>(null);
   const [spinning, setSpinning] = useState(false);
   const [error, setError] = useState("");
   const [empty, setEmpty] = useState(false);
@@ -52,7 +54,7 @@ export function RouletteView() {
         ...(library.settings.avoidWatched ? library.watched : []),
         ...(library.settings.avoidRejected ? library.rejected : []),
       ];
-      const data = await api<{ movie: Movie | null; reel: Movie[] }>("/api/roulette", {
+      const data = await api<{ movie: Pick | null; reel: Movie[] }>("/api/roulette", {
         body: { genres, language: language || null, minRating, exclude: [...new Set(blocked)].slice(-21000) },
       });
       if (!data.movie) { setEmpty(true); setSpinning(false); setFrame(null); return; }
@@ -105,6 +107,7 @@ export function RouletteView() {
             {movie && (
               <div className="animate-fade">
                 <h2 className="h-section">{movie.title}</h2>
+                <p className="match-reason">{movie.reason}</p>
                 <p className="text-sm text-muted">{year(movie.releaseDate)} · {movie.rating ? `${movie.rating.toFixed(1)} TMDB` : "Not rated"}</p>
                 <div className="mt-4 flex flex-wrap justify-center gap-3">
                   <Link href={`/movie/${movie.id}`} className="btn btn-ghost">View Movie</Link>

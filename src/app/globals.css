@@ -30,13 +30,13 @@ body { background: var(--color-ink); color: #f6f6f4; font-family: var(--font-san
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-primary { background: var(--color-accent); color: #141414; }
   .btn-primary:hover:not(:disabled) { background: var(--color-accent-soft); }
-  .btn-ghost { background: transparent; border: 1px solid #3d3d41; }
+  .btn-ghost { background: transparent; border: 1px solid #66676e; }
   .btn-ghost:hover:not(:disabled) { background: var(--color-raised); }
-  .chip { border-radius: 0.5rem; border: 1px solid #3d3d41; background: transparent; padding: 0.45rem 0.8rem; font-size: 0.85rem; cursor: pointer; transition: background-color .15s, border-color .15s; }
+  .chip { min-height: 2.5rem; border-radius: 0.5rem; border: 1px solid #65666e; background: transparent; padding: 0.45rem 0.8rem; font-size: 0.85rem; cursor: pointer; transition: background-color .15s, border-color .15s; }
   .chip:hover { background: var(--color-raised); }
   .chip[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: #141414; font-weight: 600; }
-  .field { width: 100%; min-height: 2.75rem; border-radius: 0.5rem; border: 1px solid #3d3d41; background: var(--color-surface); padding: 0.6rem 0.8rem; font-size: 1rem; color: #fff; }
-  .field:focus { border-color: var(--color-accent); outline: none; }
+  .field { width: 100%; min-height: 2.75rem; border-radius: 0.5rem; border: 1px solid #6a6b73; background: var(--color-surface); padding: 0.6rem 0.8rem; font-size: 1rem; color: #fff; }
+  .field:focus { border-color: var(--color-accent); }
   .label { display: block; margin-bottom: 0.5rem; font-size: 0.85rem; font-weight: 600; color: #d4d4d8; }
   .h-page { font-weight: 700; font-size: clamp(1.9rem, 4.5vw, 2.6rem); line-height: 1.15; letter-spacing: -0.045em; }
   .h-section { font-weight: 700; font-size: clamp(1.25rem, 2.6vw, 1.5rem); letter-spacing: -0.033em; }

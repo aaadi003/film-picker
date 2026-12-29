@@ -1,7 +1,8 @@
 import { body, fail, rateLimit } from "@/lib/http";
 import { discoverParams } from "@/lib/discovery";
 import { movieList } from "@/lib/tmdb";
-import { criteriaSchema, rouletteSchema } from "@/lib/validation";
+import { explain } from "@/lib/ranking";
+import { criteriaSchema, historySchema, rouletteSchema } from "@/lib/validation";
 
 export async function POST(request: Request) {
   try {
@@ -22,7 +23,8 @@ export async function POST(request: Request) {
       if (pool.length) {
         const movie = pool[Math.floor(Math.random() * pool.length)];
         const reel = list.movies.filter((m) => m.id !== movie.id && m.posterPath).slice(0, 14);
-        return Response.json({ movie, reel });
+        const [reason] = explain({ ...movie, matchedKeywords: [], similarTo: [] }, criteria, historySchema.parse({}));
+        return Response.json({ movie: { ...movie, reason }, reel });
       }
     }
     return Response.json({ movie: null, reel: [] });

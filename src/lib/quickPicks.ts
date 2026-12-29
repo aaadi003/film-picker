@@ -11,6 +11,8 @@ const picks: Record<string, Partial<Criteria>> = {
 export const quickPrompts = Object.keys(picks);
 
 const moods: Record<string, Partial<Criteria>> = {
+  "Exams are over": { genres: [35, 12], moods: ["postexams"], languages: ["hi", "ta", "te", "ml"] },
+  "Watching with parents": { genres: [10751], moods: ["parents"], languages: ["hi", "ta", "te", "ml"], excludeGenres: [27, 80] },
   "Feel-good films": { moods: ["happy"] },
   "Mind-bending movies": { genres: [878, 9648], moods: ["thoughtful"], keywords: ["plot twist"] },
   "Romantic movies": { genres: [10749], moods: ["romantic"] },

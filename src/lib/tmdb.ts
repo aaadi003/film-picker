@@ -16,13 +16,21 @@ export async function tmdb<T = any>(path: string, params: Params = {}, revalidat
     if (v !== null && v !== undefined && v !== "") url.searchParams.set(k, String(v));
   }
   if (!token && key) url.searchParams.set("api_key", key);
+  // Retry a transient GET once, sharing the same ten-second deadline.
+  const signal = AbortSignal.timeout(10000);
+  const get = () => fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}`, accept: "application/json" } : { accept: "application/json" },
+    signal, next: { revalidate },
+  } as RequestInit);
   let res: Response;
   try {
-    res = await fetch(url, {
-      headers: token ? { Authorization: `Bearer ${token}`, accept: "application/json" } : { accept: "application/json" },
-      signal: AbortSignal.timeout(10000),
-      next: { revalidate },
-    } as RequestInit);
+    const first = await get().catch(() => null);
+    if (!first || [500, 502, 503, 504].includes(first.status)) {
+      if (signal.aborted) throw signal.reason;
+      await first?.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, 220));
+      res = await get();
+    } else res = first;
   } catch {
     throw new ApiError("Couldn't reach TMDB. Check your connection and try again.", 502);
   }

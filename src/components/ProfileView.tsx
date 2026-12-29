@@ -19,7 +19,7 @@ export function ProfileView() {
   const set = (change: Partial<Settings>) => setForm({ ...form, ...change });
 
   const switches: [keyof Settings, string][] = [
-    ["noSpoilers", "No-spoiler mode: hide synopses and taglines and AI notes"],
+    ["noSpoilers", "No-spoiler mode: hide synopses and taglines"],
     ["avoidWatched", "Don't recommend movies I've watched"],
     ["avoidRejected", "Don't recommend movies I've rejected"],
     ["avoidRecent", "Don't repeat recent recommendations"],

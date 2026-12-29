@@ -1,5 +1,5 @@
 "use client";
-import { Compass, Heart, HeartCrack, Hourglass, Moon, Puzzle, Search, Skull, Smile, Sunrise, Zap } from "lucide-react";
+import { Compass, GraduationCap, Users, Heart, HeartCrack, Hourglass, Moon, Puzzle, Search, Skull, Smile, Sunrise, Zap } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Provider } from "@/lib/types";
 import { GENRES, LANGUAGES, MOODS, MOOD_KEYS, img } from "@/lib/constants";
@@ -19,6 +19,7 @@ export function GenrePicker({ value, onChange, label = "Genres" }: { value: numb
 }
 
 const moodIcons = {
+  postexams: GraduationCap, parents: Users,
   happy: Smile, excited: Zap, relaxed: Moon, romantic: Heart, emotional: HeartCrack,
   adventurous: Compass, mysterious: Search, scared: Skull, thoughtful: Puzzle,
   nostalgic: Hourglass, inspirational: Sunrise,
@@ -28,7 +29,7 @@ export function MoodPicker({ value, onChange }: { value: string[]; onChange: (v:
   return (
     <fieldset>
       <legend className="label">Mood</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mood-options grid grid-cols-2 gap-2 sm:grid-cols-4">
         {MOOD_KEYS.map((key) => {
           const Icon = moodIcons[key];
           return (

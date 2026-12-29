@@ -6,14 +6,14 @@ import { quickPick, quickPrompts } from "../src/lib/quickPicks";
 import assert from "node:assert/strict";
 import { z } from "zod";
 import { test } from "node:test";
-import { transientFailure, safeNote, summarise, toCriteria } from "../src/lib/ai";
+import { transientFailure, summarise, toCriteria } from "../src/lib/ai";
 import { img, periodToYears } from "../src/lib/constants";
 import { discoverParams, passes } from "../src/lib/discovery";
 import { assertSameOrigin, body, clientIp, globalLimit, guard, rateLimit } from "../src/lib/http";
 import { decodeInvite, encodeInvite } from "../src/lib/invite";
 import { emptyLibrary, historyFrom, mergeWatchlists, parseGuest, viewWatchlist } from "../src/lib/library";
 import { applyHistory, diversify, rank, scoreMovie, weightedRating, type Candidate } from "../src/lib/ranking";
-import { groupScore, personFit } from "../src/lib/together";
+import { groupReasons, groupScore, personFit } from "../src/lib/together";
 import { pickTrailer, safeTmdbLink } from "../src/lib/tmdb";
 import type { SavedMovie } from "../src/lib/types";
 import { aiOutputSchema, criteriaSchema, historySchema, participantSchema } from "../src/lib/validation";
@@ -46,6 +46,28 @@ test("reasons only claim what the record supports", () => {
   assert.match(text, /Thriller/);
   assert.doesNotMatch(text, /Horror|Hindi/);
   assert.equal("matchedKeywords" in result, false);
+});
+
+test("the headline uses matching filters and drops missing or relaxed facts", () => {
+  const [hit] = rank([movie({ language: "hi", runtime: 87 })],
+    crit({ genres: [53], languages: ["hi"], runtimeMax: 90 }), hist());
+  assert.equal(hit.reasons[0], "Your pick · Hindi · Thriller · 87 min");
+  const [near] = rank([movie({ runtime: 100, genreIds: [99], rating: 0, voteCount: 0 })],
+    crit({ moods: ["happy"], runtimeMax: 90 }), hist());
+  assert.deepEqual(near.reasons, ["Broader pick for your search"]);
+  const [open] = rank([movie({ runtime: 87 })], crit({}), hist());
+  assert.doesNotMatch(open.reasons.join(" "), /87|your pick|well-regarded/i);
+});
+
+test("group reasons count actual matches once per person", () => {
+  const people = [
+    participantSchema.parse({ name: "A", genres: [53], languages: ["en"] }),
+    participantSchema.parse({ name: "B", genres: [35] }),
+  ];
+  const reasons = groupReasons(movie(), people);
+  assert.equal(reasons[0], "Matches picks from 1 of 2");
+  assert.match(reasons[1], /Thriller · English/);
+  assert.doesNotMatch(reasons[2], /Comedy/);
 });
 
 test("history exclusions follow the user's switches", () => {
@@ -84,11 +106,11 @@ test("AI output is cleaned before it becomes a query", () => {
   assert.match(summarise(c), /Thriller \/ Science Fiction/);
 });
 
-test("AI notes quoting unsupported figures are dropped", () => {
-  const rec = { ...movie(), reasons: [], score: 1 };
-  assert.equal(safeNote("A tense thriller with a dark tone.", rec), true);
-  assert.equal(safeNote("Rated 9.8 by everyone.", rec), false);
-  assert.equal(safeNote("A 1999 classic.", rec), false);
+test("a search alone cannot supply facts about a film", () => {
+  const [pick] = rank([movie()], crit({ yearFrom: 1999, yearTo: 1999, minRating: 9.8,
+    similarTo: ["Unmatched title"], keywords: ["underdog"] }), hist());
+  assert.doesNotMatch(pick.reasons.join(" "), /1999|9\.8|Unmatched title|underdog/);
+  assert.equal("aiNote" in pick, false);
 });
 
 test("discover parameters and hard filters agree", () => {
@@ -235,6 +257,18 @@ test("full library history keeps older exclusions and respects database caps", (
   assert.equal(historySchema.safeParse({ watched: [...h.watched, 10001] }).success, false);
 });
 
+test("student shortcuts use Indian-language filters and family genres without claiming suitability", () => {
+  const exams = crit(quickPick("Exams are over")!);
+  const parents = crit(quickPick("Watching with parents")!);
+  assert.deepEqual(exams.languages, ["hi", "ta", "te", "ml"]);
+  assert.equal(passes(movie({ genreIds: [35], language: "ta" }), exams), true);
+  const family = movie({ genreIds: [10751], language: "hi" });
+  assert.equal(passes(family, parents), true);
+  assert.equal(passes({ ...family, genreIds: [10751, 27] }, parents), false);
+  assert.equal(passes({ ...family, genreIds: [35] }, parents), false);
+  assert.equal(rank([family], parents, hist())[0].reasons[0], "Watching with parents · Family");
+});
+
 test("all mood buttons have validated filters and featured films have usable images", () => {
   for (const pick of moodPicks) {
     assert.ok(img(pick.image));
@@ -262,6 +296,7 @@ test("personal recommendations need a signal and exclude unavailable, saved and 
   lib.rejected = [4];
   lib.recent = [5];
   assert.deepEqual(picks(), [2]);
+  assert.equal(forYou(pool, lib, "2026-01-01")[0].reason, "Thriller · like your list");
   lib.settings.avoidRecent = false;
   assert.deepEqual(picks(), [2, 5]);
   lib.settings.preferredLanguages = ["en"];

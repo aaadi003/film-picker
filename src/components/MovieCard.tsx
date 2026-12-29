@@ -86,7 +86,7 @@ function Preview({ movie, onClose }: { movie: Movie | SavedMovie; onClose: () =>
   );
 }
 
-export function MovieCard({ movie }: { movie: Movie | SavedMovie }) {
+export function MovieCard({ movie, reason }: { movie: Movie | SavedMovie; reason?: string }) {
   const [preview, setPreview] = useState(false);
   const genre = GENRE_NAMES[movie.genreIds[0]];
   const href = `/movie/${movie.id}`;
@@ -107,6 +107,7 @@ export function MovieCard({ movie }: { movie: Movie | SavedMovie }) {
         <span>{year(movie.releaseDate)}</span>
         {genre && <span className="truncate">· {genre === "Science Fiction" ? "Sci-Fi" : genre}</span>}
       </p>
+      {reason && <p className="tile-reason" title={reason}>{reason}</p>}
       {preview && <Preview movie={movie} onClose={() => setPreview(false)} />}
     </article>
   );
@@ -130,11 +131,12 @@ export function RecommendationCard({ movie }: { movie: Recommendation }) {
         {movie.overview && (library.settings.noSpoilers
           ? <details className="mt-2 text-sm text-muted"><summary className="cursor-pointer text-xs text-accent-soft">Show synopsis</summary><p className="mt-1">{movie.overview}</p></details>
           : <p className="mt-2 line-clamp-3 text-sm text-muted">{movie.overview}</p>)}
-        <div className="mt-3 border-l-2 border-accent/60 pl-3 text-xs">
-          <p className="font-semibold text-accent-soft">Why this movie</p>
-          <ul className="mt-1 space-y-0.5">{movie.reasons.map((r) => <li key={r}>• {r}</li>)}</ul>
-          {movie.aiNote && !library.settings.noSpoilers && <p className="mt-1.5 border-t border-white/10 pt-1.5 text-white/75"><span className="font-semibold">AI note:</span> {movie.aiNote}</p>}
-        </div>
+        {movie.reasons.length > 1 ? (
+          <details className="match-why">
+            <summary><span className="match-reason">{movie.reasons[0]}</span><span className="sr-only">. Show more reasons</span></summary>
+            <ul className="mt-1 space-y-1 text-xs text-muted">{movie.reasons.slice(1).map((reason, i) => <li key={i}>{reason}</li>)}</ul>
+          </details>
+        ) : <p className="match-reason">{movie.reasons[0]}</p>}
         <div className="match-actions mt-3 flex flex-wrap items-center gap-2">
           <Link href={`/movie/${movie.id}`} className="btn btn-ghost !min-h-10 text-xs">Details</Link>
           <WatchlistButton movie={movie} />

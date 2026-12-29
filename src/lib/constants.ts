@@ -19,6 +19,8 @@ export function genreIdByName(name: string): number | null {
  * translation of a mood into genres and TMDB keyword searches.
  */
 export const MOODS = {
+  postexams: { label: "Exams are over", genres: [35, 12], keywords: ["friendship"] },
+  parents: { label: "Watching with parents", genres: [10751], keywords: ["family relationships"] },
   happy: { label: "Happy", genres: [35, 10751, 16], keywords: ["feel good", "friendship"] },
   excited: { label: "Excited", genres: [28, 12, 53], keywords: ["chase", "heist"] },
   relaxed: { label: "Relaxed", genres: [35, 16, 10751], keywords: ["slice of life", "road trip"] },

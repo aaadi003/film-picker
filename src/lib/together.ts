@@ -1,4 +1,4 @@
-import { applyHistory, moodGenres, weightedRating } from "./ranking";
+import { applyHistory, languageName, moodGenres, weightedRating } from "./ranking";
 import { movieList } from "./tmdb";
 import { GENRE_NAMES } from "./constants";
 import type { Movie, Recommendation } from "./types";
@@ -21,6 +21,23 @@ export function groupScore(m: Movie, people: Participant[]) {
   return fairness * 0.75 + quality * 0.25;
 }
 
+export function groupReasons(movie: Movie, people: Participant[]) {
+  let matches = 0;
+  const details = people.map(person => {
+    const genres = [...person.genres, ...moodGenres(person.moods)];
+    const shared = movie.genreIds.filter(id => genres.includes(id)).map(id => GENRE_NAMES[id]);
+    const language = person.languages.includes(movie.language) ? languageName(movie.language) : null;
+    const why = [...shared, language].filter(Boolean).join(" · ");
+    if (why) matches++;
+    const fallback = genres.length || person.languages.length ? "compromise pick" : "open to any genre or language";
+    return `${person.name} · ${why || fallback}`;
+  });
+  const anyChoices = people.some(p => p.genres.length || p.moods.length || p.languages.length);
+  const summary = matches ? `Matches picks from ${matches} of ${people.length}` :
+    anyChoices ? "Group compromise" : "Open group search";
+  return [summary, ...details];
+}
+
 export async function recommendTogether(people: Participant[], history: History): Promise<Recommendation[]> {
   const avoid = new Set(people.flatMap((p) => p.avoidGenres));
   const queries: Record<string, string | null>[] = [{ with_genres: null, with_original_language: null }];
@@ -40,12 +57,7 @@ export async function recommendTogether(people: Participant[], history: History)
     .map((m) => ({
       ...m,
       score: groupScore(m, people),
-      reasons: people.map((p) => {
-        const shared = m.genreIds.filter((g) => [...p.genres, ...moodGenres(p.moods)].includes(g)).map((g) => GENRE_NAMES[g]);
-        const language = p.languages.includes(m.language) ? "their language" : null;
-        const why = [shared.slice(0, 2).join(", "), language].filter(Boolean).join(" + ");
-        return `${p.name}: ${why || (p.genres.length || p.moods.length || p.languages.length ? "a compromise pick" : "open to anything")}`;
-      }),
+      reasons: groupReasons(m, people),
     }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 12);

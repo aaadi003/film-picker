@@ -52,7 +52,7 @@ tests/            unit tests
 
 **Preference search:** criteria are validated (Zod), turned into TMDB discover, keyword and similar-movie queries, hard-filtered, then ranked.
 
-**AI search:** Gemini converts the sentence into the same criteria. Its output is validated and clamped; movies only ever come from TMDB. The chat reply is written by code. Optional "AI notes" are model-written, shown separately from verified reasons, and can still be wrong.
+**AI search:** Gemini converts the sentence into the same criteria. Its output is validated and clamped; movies only ever come from TMDB. The chat reply is written by code. Film Picker explains each recommendation using its effective filters and the TMDB record.
 
 **Ranking** (`src/lib/ranking.ts`, edit `WEIGHTS`): genre 25, theme 20, language 15, rating 15, your taste 10, popularity/quality 10, period 5, runtime 5. Only signals that apply are counted. Ratings are vote-count adjusted and a diversity pass avoids near-duplicates.
 

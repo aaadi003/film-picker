@@ -39,6 +39,8 @@ export const features: Feature[] = [
 
 export const moodPicks = [
   { label: "Feel good", prompt: "Feel-good films", image: "/u7kuUaySqXBVAtqEl9vkTkAzHV9.jpg" },
+  { label: "Exams are over", prompt: "Exams are over", image: "/ysChlwbKSeTrvqPZhbFYvN28pcy.jpg" },
+  { label: "Watching with parents", prompt: "Watching with parents", image: "/bkGgYyFsgCfEwMDhpJuLFsFVMGw.jpg" },
   { label: "Mind-bending", prompt: "Mind-bending movies", image: "/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg" },
   { label: "Romantic", prompt: "Romantic movies", image: "/nlPCdZlHtRNcF6C9hzUH4ebmV1w.jpg" },
   { label: "Adrenaline", prompt: "High-energy action", image: "/2vq5GTJOahE03mNYZGxIynlHcWr.jpg" },

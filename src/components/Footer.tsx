@@ -4,8 +4,8 @@ import { Logo } from "./Logo";
 
 export function Footer() {
   const columns: [string, [string, string][]][] = [
-    ["Explore", [["/", "Home"], ["/discover", "Discover"], ["/film-suggestions", "Film suggestions"], ["/assistant", "AI Assistant"], ["/roulette", "Movie Roulette"], ["/watchlist", "My Watchlist"]]],
-    ["Together", [["/together", "Watch together"], ["/compare", "Compare Movies"], ["/discover?preset=hidden", "Hidden Gems"]]],
+    ["Explore", [["/", "Home"], ["/discover", "Discover"], ["/film-suggestions", "Film suggestions"], ["/assistant", "AI Assistant"], ["/watchlist", "My Watchlist"]]],
+    ["More tools", [["/compare", "Compare films"], ["/discover?preset=hidden", "Hidden Gems"]]],
     ["Company", [["/about", "About"], ["/privacy", "Privacy Policy"], ["/terms", "Terms and Conditions"], ["/contact", "Contact"]]],
   ];
   return (
@@ -13,7 +13,7 @@ export function Footer() {
       <div className="shell grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Logo />
-          <p className="mt-4 max-w-xs text-sm text-muted">Less scrolling. More watching.</p>
+          <p className="mt-4 max-w-xs text-sm text-muted">Pick your mood. Get a film.</p>
         </div>
         {columns.map(([title, links]) => (
           <nav key={title} aria-label={title}>

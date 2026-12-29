@@ -171,7 +171,7 @@ export function MovieView({ id, initial }: { id: number; initial: MovieDetails |
           {([["Similar movies", movie.similar], ["Recommended movies", movie.recommended]] as const).map(([title, list]) => list.length > 0 && (
             <section key={title} className="mt-10">
               <h2 className="h-section">{title}</h2>
-              <div className="rail">{list.map((m) => <MovieCard key={m.id} movie={m} />)}</div>
+              <div className="rail">{list.map((m) => <MovieCard key={m.id} movie={m} reason={`Linked to ${movie.title}`} />)}</div>
             </section>
           ))}
         </div>

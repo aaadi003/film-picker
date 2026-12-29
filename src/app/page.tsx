@@ -1,5 +1,5 @@
 import { HomeView } from "@/components/HomeView";
-import { catalogue } from "@/lib/catalogue";
+import { homeData } from "@/lib/catalogue";
 import { jsonLd, pageMeta } from "@/lib/seo";
 import { publicOrigin } from "@/lib/site";
 
@@ -7,7 +7,7 @@ export const metadata = pageMeta("/");
 export const revalidate = 3600;
 
 export default async function Page() {
-  const home = await catalogue().catch(() => null);
+  const home = await homeData();
   const url = publicOrigin() + "/";
   const site = {
     "@context": "https://schema.org",

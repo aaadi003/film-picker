@@ -17,8 +17,6 @@ export interface Movie {
 export interface Recommendation extends Movie {
   /** Facts checked against TMDB data. */
   reasons: string[];
-  /** Optional model-written sentence, shown separately from verified reasons. */
-  aiNote?: string;
   /** Internal ranking score (0-1). Not a rating. */
   score: number;
 }

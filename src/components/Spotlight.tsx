@@ -29,13 +29,13 @@ export function Spotlight() {
       <div className="feature-frame" key={movie.id}>
         <img src={img(movie.backdrop, "w1280")!} alt="" fetchPriority="high"
           srcSet={`${img(movie.backdrop, "w780")} 780w, ${img(movie.backdrop, "w1280")} 1280w`}
-          sizes="(max-width: 760px) 100vw, 72vw"
+          sizes="(max-width: 800px) 100vw, 55vw"
           onError={e => { e.currentTarget.hidden = true; }} />
       </div>
-      <div className="shell feature-body">
-        <div className="feature-copy" aria-live="polite" aria-atomic="true">
+      <div className="feature-body">
+        <div className="feature-copy">
           <p className="eyebrow">In the spotlight <span className="feature-number">{String(index + 1).padStart(2, "0")} / {String(features.length).padStart(2, "0")}</span></p>
-          <h2 key={movie.id} className="animate-fade"><Link href={details}>{movie.title}</Link></h2>
+          <h2 aria-live="polite" aria-atomic="true"><Link href={details}>{movie.title}</Link></h2>
           <div className="feature-meta">
             <span title="TMDB rating at selection"><Star size={16} fill="currentColor" />{movie.rating.toFixed(1)}</span>
             <span>{year(movie.releaseDate)}</span>
@@ -44,15 +44,22 @@ export function Spotlight() {
           </div>
           <p className="feature-blurb">{ready && !library.settings.noSpoilers ? movie.blurb : ""}</p>
           <div className="feature-actions">
-            <button className="btn btn-primary" onClick={() => setPlay(true)}><Play size={17} fill="currentColor" />Watch trailer</button>
+            <button className="btn btn-ghost" onClick={() => setPlay(true)}><Play size={17} fill="currentColor" />Watch trailer</button>
             <Link className="btn btn-ghost" href={details}><Info size={18} />More info</Link>
             <WatchlistButton movie={movie} />
           </div>
         </div>
         <div className="feature-controls">
-          <div className="feature-index">
+          <div className="feature-index" role="group" aria-label="Choose a featured film"
+            onKeyDown={event => {
+              if (event.altKey || event.ctrlKey || event.metaKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+              event.preventDefault();
+              const next = (index + (event.key === "ArrowRight" ? 1 : -1) + features.length) % features.length;
+              setIndex(next);
+              event.currentTarget.querySelectorAll("button")[next].focus();
+            }}>
             {features.map((f, i) => (
-              <button key={f.id} aria-label={`Show ${f.title}`} aria-current={i === index ? "true" : undefined} onClick={() => setIndex(i)} />
+              <button key={f.id} tabIndex={i === index ? 0 : -1} aria-label={`Show ${f.title}`} aria-current={i === index ? "true" : undefined} onClick={() => setIndex(i)} />
             ))}
           </div>
           <button className="stepper" aria-label="Previous film" onClick={() => step(-1)}><ChevronLeft /></button>

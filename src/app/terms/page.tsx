@@ -28,7 +28,7 @@ export default function Page() {
       <p>Movie information, images, ratings and streaming availability come from third parties and may be incomplete, wrong or out of date. Ratings shown are TMDB user ratings. Check a service before you rely on a film being available there.</p>
 
       <h2>AI features</h2>
-      <p>The AI Assistant turns your text into search filters and may add short notes about films. Those notes are produced by a language model and can be inaccurate. All films shown come from TMDB. Recommendations are suggestions, not advice.</p>
+      <p>The AI Assistant turns your text into search filters and can misinterpret your request. Film Picker explains matches using those filters and movie data. All films shown come from TMDB. Recommendations are suggestions, not advice.</p>
 
       <h2>Attribution</h2>
       <p>This product uses the TMDB API but is not endorsed or certified by TMDB. Streaming availability data is provided by JustWatch. Film titles, posters and descriptions belong to their respective owners.</p>

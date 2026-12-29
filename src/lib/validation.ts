@@ -24,7 +24,7 @@ const streamingSchema = z.object({
 export const criteriaSchema = z.object({
   genres: genreList,
   excludeGenres: genreList,
-  moods: z.array(z.enum(MOOD_KEYS as [string, ...string[]])).max(11).default([]),
+  moods: z.array(z.enum(MOOD_KEYS as [string, ...string[]])).max(MOOD_KEYS.length).default([]),
   languages: z.array(langCode).max(6).default([]),
   yearFrom: yearValue,
   yearTo: yearValue,
@@ -57,7 +57,7 @@ export const participantSchema = z.object({
   name: z.string().trim().min(1).max(30),
   genres: genreList,
   avoidGenres: genreList,
-  moods: z.array(z.enum(MOOD_KEYS as [string, ...string[]])).max(11).default([]),
+  moods: z.array(z.enum(MOOD_KEYS as [string, ...string[]])).max(MOOD_KEYS.length).default([]),
   languages: z.array(langCode).max(6).default([]),
 });
 export type Participant = z.infer<typeof participantSchema>;

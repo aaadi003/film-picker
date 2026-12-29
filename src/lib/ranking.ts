@@ -66,30 +66,51 @@ export function scoreMovie(m: Candidate, c: Criteria, h: History, weights: Weigh
   return score;
 }
 
-/** Only states things that can be checked against the movie record. */
+export function languageName(code: string) {
+  return LANGUAGES.find(([id]) => id === code)?.[1] ?? code.toUpperCase();
+}
+
+// Use the effective filters after any relaxations. The first reason is the visible line.
 export function explain(m: Candidate, c: Criteria, h: History): string[] {
   const reasons: string[] = [];
-  if (m.similarTo.length) reasons.push(`TMDB links it to ${m.similarTo.slice(0, 2).join(" and ")}`);
-  const picked = c.genres.filter((g) => m.genreIds.includes(g)).map((g) => GENRE_NAMES[g]);
-  if (picked.length) reasons.push(`Matches your genres: ${picked.join(", ")}`);
+  const genre = c.genres.find(g => m.genreIds.includes(g) && GENRE_NAMES[g]);
+  const language = c.languages.includes(m.language) ? languageName(m.language) : null;
+  const runtime = m.runtime && (c.runtimeMin || c.runtimeMax) &&
+    (!c.runtimeMin || m.runtime >= c.runtimeMin) && (!c.runtimeMax || m.runtime <= c.runtimeMax)
+    ? `${m.runtime} min` : null;
+  const year = Number(m.releaseDate?.slice(0, 4));
+  const inPeriod = year && (c.yearFrom || c.yearTo) &&
+    (!c.yearFrom || year >= c.yearFrom) && (!c.yearTo || year <= c.yearTo);
+  const filters = [language, genre && GENRE_NAMES[genre], runtime, inPeriod && year].filter(Boolean);
+  if (m.similarTo.length) reasons.push(`TMDB link to ${m.similarTo[0]}`);
   for (const mood of c.moods) {
     const info = MOODS[mood as MoodKey];
-    const hit = (info.genres as readonly number[]).filter((g) => m.genreIds.includes(g)).map((g) => GENRE_NAMES[g]);
-    if (hit.length) {
-      reasons.push(`${hit.join(" / ")} suits a ${info.label.toLowerCase()} mood`);
+    const hit = info.genres.find(g => m.genreIds.includes(g));
+    if (hit) {
+      reasons.push(`${info.label} · ${GENRE_NAMES[hit]}`);
       break;
     }
   }
-  if (m.matchedKeywords.length) reasons.push(`Tagged on TMDB: ${m.matchedKeywords.slice(0, 3).join(", ")}`);
-  if (c.languages.includes(m.language)) {
-    reasons.push(`In ${LANGUAGES.find(([code]) => code === m.language)?.[1] ?? m.language.toUpperCase()}`);
+  if (filters.length) reasons.push(`Your pick · ${filters.join(" · ")}`);
+  if (m.matchedKeywords.length) reasons.push(`TMDB tag · ${m.matchedKeywords[0]}`);
+  if (c.streaming) reasons.push(`Your service in ${c.streaming.region} · TMDB listing`);
+  if (c.popularity === "hidden" && m.voteCount >= 100 && m.voteCount <= 2500 && m.rating >= 7)
+    reasons.push(`Hidden gems · ${m.voteCount.toLocaleString("en-US")} votes`);
+  if (c.minRating > 0 && m.rating >= c.minRating && m.voteCount > 0)
+    reasons.push(`${m.rating.toFixed(1)} meets your ${c.minRating}+ rating`);
+  const liked = m.genreIds.find(g => h.likedGenres.includes(g) && GENRE_NAMES[g]);
+  if (liked) reasons.push(`${GENRE_NAMES[liked]} · a genre you like`);
+  if (c.popularity === "new" && year) reasons.push(`New releases search · ${year}`);
+  if (["popular", "toprated"].includes(c.popularity) && m.voteCount >= 500)
+    reasons.push(`${c.popularity === "popular" ? "Popular" : "Top rated"} search · ${m.voteCount.toLocaleString("en-US")} votes`);
+  if (c.excludeGenres.length && m.genreIds.length && !c.excludeGenres.some(g => m.genreIds.includes(g)))
+    reasons.push("Outside your excluded genres");
+  if (!reasons.length) {
+    if (c.keywords.length || c.moods.length || c.similarTo.length) reasons.push("Broader pick for your search");
+    else if (m.voteCount > 0) reasons.push(`Open search · ${m.rating.toFixed(1)} on TMDB`);
+    else reasons.push("Open search · no rating yet");
   }
-  if (c.popularity === "hidden" && m.voteCount > 0) reasons.push(`Lesser known: ${m.rating.toFixed(1)} from ${m.voteCount.toLocaleString("en-US")} votes`);
-  else if (m.voteCount >= 100 && m.rating >= Math.max(c.minRating, 7)) reasons.push(`Rated ${m.rating.toFixed(1)} on TMDB`);
-  if (m.runtime && (c.runtimeMin !== null || c.runtimeMax !== null)) reasons.push(`Runs ${m.runtime} minutes`);
-  if (m.genreIds.some((g) => h.likedGenres.includes(g))) reasons.push("Shares a genre with films you rated highly");
-  if (!reasons.length) reasons.push("A well-regarded pick within your filters");
-  return reasons.slice(0, 3);
+  return reasons;
 }
 
 function similarity(a: Movie, b: Movie) {

@@ -30,7 +30,7 @@ export default function Page() {
       <h2>Services that receive data</h2>
       <ul>
         <li><strong>TMDB</strong> provides all movie information. Search text and filters are forwarded to TMDB by our server. Posters and photos load directly from TMDB, so TMDB sees your IP address.</li>
-        <li><strong>Google (Gemini API)</strong> receives what you type into the AI Assistant, up to six of your earlier messages from the same chat, the filters derived from them, and the titles, genres and synopsis excerpts of candidate films. Do not type personal or sensitive information into the assistant.</li>
+        <li><strong>Google (Gemini API)</strong> receives free-text searches from the AI Assistant, up to six earlier messages from the same chat and the filters derived from them. Do not type personal or sensitive information into the assistant.</li>
         <li><strong>Supabase</strong> stores account data and handles sign-in.</li>
         <li><strong>YouTube</strong> (youtube-nocookie.com) loads only after you press Watch Trailer, and then receives your IP address.</li>
         <li><strong>JustWatch</strong> supplies streaming availability through TMDB.</li>
